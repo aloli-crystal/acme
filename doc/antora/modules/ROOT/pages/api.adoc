@@ -18,7 +18,9 @@ Cette page est complétée au fur et à mesure des lots.
 * `Acme::Challenge` : `key_authorization`, `dns01_value`.
 * `Acme::Error` : erreur avec `code` et `params` ; `Acme::ProblemError`, `Acme::BadNonce` et `Acme::RateLimited` pour les erreurs de l'autorité.
 * `Acme::HttpTransport` et `Acme::DefaultHttpTransport` : transport HTTP.
-* `Acme::Client` : client d'une autorité, pour un compte.
+* `Acme::Client` : client d'une autorité, pour un compte : compte, commande, défis, finalisation, chaînes.
+* `Acme::Crypto::CertificateChain` et `Acme::Crypto::Certificate` : lecture d'une chaîne PEM.
+* `Acme::AuthorizationFailed` et `Acme::OrderFailed` : échecs expliqués par l'autorité.
 
 Les autres interfaces prévues sont dans
 https://github.com/aloli-crystal/acme/blob/production/docs/contrats.adoc[docs/contrats.adoc].

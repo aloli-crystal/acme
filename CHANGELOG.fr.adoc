@@ -8,6 +8,22 @@ https://keepachangelog.com/1.1.0/[Keep a Changelog] et le
 versioning suit https://semver.org/[SemVer]
 (3 chiffres pour création, 4 pour portage de gem Ruby).
 
+== v0.1.5 — 2026-12-17
+
+=== Ajouté
+
+* `Acme::Client` sait obtenir un certificat (lot L4) : création et
+  recherche de compte, acceptation explicite des conditions
+  d'utilisation, liaison à un compte externe (HS256), commande,
+  autorisations, défis, attentes bornées qui respectent `Retry-After`,
+  finalisation, chaîne par défaut et chaînes alternatives,
+  désactivation d'une autorisation.
+* `Acme::AuthorizationFailed` et `Acme::OrderFailed`, qui portent
+  l'explication de l'autorité.
+* `Acme::Crypto::Certificate` et `Acme::Crypto::CertificateChain` :
+  noms, dates de validité et émetteur d'une chaîne PEM, qui ne doit
+  contenir que des certificats.
+
 == v0.1.4 — 2026-12-17
 
 === Ajouté

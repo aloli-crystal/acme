@@ -5,6 +5,10 @@ require "./error"
 require "./http_transport"
 require "./jose"
 require "./client/directory"
+require "./client/external_account"
+require "./client/resources"
+require "./client/accounts"
+require "./client/orders"
 
 module Acme
   # Client d'une autorité ACME, pour un compte.
@@ -25,19 +29,24 @@ module Acme
 
     getter directory_url : String
 
+    # URL du compte, une fois connue : donnée au constructeur, ou trouvée par
+    # `find_account` ou `create_account`.
+    getter account_url : String?
+
     @directory : Directory?
     @nonces = [] of String
     @user_agent : String
 
     # *key* est la clé du compte, qui ne doit servir à aucun certificat
-    # (RFC 8555, section 11.1).
+    # (RFC 8555, section 11.1). *account_url* reprend un compte déjà créé, sans
+    # requête.
     #
     # *user_agent* est ajouté devant celui de la bibliothèque, par exemple
     # `"bezel/0.1.0"`. *language* est la valeur de `Accept-Language` : la langue
     # souhaitée pour les explications de l'autorité (RFC 8555, section 6.1).
     def initialize(@directory_url : String, @key : Crypto::Key,
                    @transport : HttpTransport = DefaultHttpTransport.new,
-                   *, user_agent : String? = nil, @language : String = "en",
+                   *, @account_url : String? = nil, user_agent : String? = nil, @language : String = "en",
                    @max_nonce_retries : Int32 = MAX_NONCE_RETRIES)
       @user_agent = "#{"#{user_agent} " if user_agent}acme/#{VERSION} Crystal/#{Crystal::VERSION}"
     end

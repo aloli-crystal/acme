@@ -8,14 +8,8 @@ require "./acme/client"
 
 # Bibliothèque cliente ACME (RFC 8555) pour Crystal.
 #
-# À ce stade, les ressources de `Acme::Client` (compte, commande) manquent
-# encore. Les interfaces prévues sont décrites dans `docs/contrats.adoc`.
-#
-# ```
-# require "acme"
-#
-# key = Acme::Crypto::Key.generate
-# csr = Acme::Crypto.csr(key, ["example.net", "*.example.net"])
-# ```
+# `Acme::Client` obtient les certificats ; `Acme::Crypto`, `Acme::JOSE` et
+# `Acme::Challenge` s'utilisent aussi séparément. Un exemple complet figure dans
+# `README.fr.adoc`.
 module Acme
 end

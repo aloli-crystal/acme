@@ -4,7 +4,7 @@
 
 == Current state
 
-This shard generates, loads and serializes EC P-256 private keys, signs ACME requests (JWS) with them, builds certificate signing requests and computes challenge values.
+This shard generates, loads and serializes EC P-256 private keys, signs ACME requests (JWS) with them, builds certificate signing requests, computes challenge values and obtains certificates.
 It also talks to the authority over HTTPS.
 All cryptography is done by the system libcrypto.
 
@@ -15,8 +15,13 @@ All cryptography is done by the system libcrypto.
 * Redirects are not followed, and responses are limited to 1 MiB.
 * Text received from the authority is untrusted. Control characters are escaped in error parameters, not in the raw accessors (`detail`, `type`, `problem`).
 
-It offers no security guarantee and must not be relied on to obtain certificates.
-This document will be completed by the lots that add those features, and by the threat model planned in lot L11.
+* The terms of service are never accepted silently: the caller passes `terms_agreed: true`.
+* The external account MAC key never appears in `inspect`, errors or requests; only the resulting MAC is sent.
+* A downloaded chain must contain certificates only (RFC 8555, section 11.4), and its first certificate must carry the requested key. Trust in the chain is not verified.
+* Challenge tokens are checked before use, because HTTP-01 turns them into file names.
+
+This shard is young and has not been audited.
+The threat model planned in lot L11 will complete this document.
 
 == Supported versions
 

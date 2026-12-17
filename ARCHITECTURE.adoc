@@ -4,7 +4,7 @@
 :toc-title: Sommaire
 
 Ce document décrit l'architecture visée.
-Il manque encore les ressources d'`Acme::Client` (lot L4) : chaque lot complète ce document quand il livre son module.
+Les modules du socle existent tous : la révocation et ARI (lot L14) iront dans des modules séparés.
 
 == Périmètre
 
@@ -49,6 +49,7 @@ Les interfaces entre ces modules sont dans `docs/contrats.adoc`.
 | `src/acme/crypto/key.cr` | `Key`, l'abstraction de clé
 | `src/acme/crypto/p256_key.cr` | `P256Key`, seul type de clé aujourd'hui
 | `src/acme/crypto/csr.cr` | CSR et contrôle des noms
+| `src/acme/crypto/certificate.cr` | Lecture d'un certificat et d'une chaîne PEM
 |===
 
 * *Symboles, pas macros.* Seules sont liées des fonctions présentes sous le même nom dans OpenSSL 1.1.1, 3.x et 4.x. Une macro C n'existe pas dans la bibliothèque, et plusieurs fonctions ont changé de nom avec OpenSSL 3.
@@ -76,6 +77,27 @@ Les interfaces entre ces modules sont dans `docs/contrats.adoc`.
 * *Réserve de nonces.* Une simple pile par client. Le nonce le plus récent sert d'abord.
 * *Textes du réseau.* Dans `params`, les caractères de contrôle sont échappés ; les accesseurs (`detail`, `type`) donnent le texte brut.
 * *IPv6.* Avant Crystal 1.21, `TCPSocket` ne se replie pas vers IPv4 quand une adresse IPv6 refuse la connexion de façon asynchrone. Les tests utilisent donc `127.0.0.1`.
+
+== Ressources d'`Acme::Client`
+
+[cols="1,3",options="header"]
+|===
+| Fichier | Contenu
+
+| `src/acme/client.cr` | Répertoire, nonces, requête signée
+| `src/acme/client/resources.cr` | `Account`, `Order`, `Authorization`, `Challenge` : instantanés en lecture seule
+| `src/acme/client/accounts.cr` | Compte
+| `src/acme/client/external_account.cr` | Liaison à un compte externe
+| `src/acme/client/orders.cr` | Commande, défis, attentes, finalisation, chaînes
+|===
+
+* *Étapes séparées.* La bibliothèque n'orchestre pas l'émission : `bezel` publie les preuves entre deux appels, et nettoie ensuite.
+* *Reprise.* `finalize_order` relit d'abord l'état de la commande : une CSR déjà acceptée n'est pas renvoyée.
+* *Noms de la CSR.* Ils viennent de la commande, dont les noms sont comparés à la demande : la RFC 8555, section 7.4, exige le même ensemble.
+* *Attentes.* Retry-After prime ; sinon le délai double, de 1 à 10 secondes. Si le délai demandé dépasse le temps restant, l'attente s'arrête aussitôt.
+* *Chaîne contrôlée.* Le PEM est découpé strictement, puis réécrit à partir des certificats lus. Le premier doit porter la clé demandée. Ni la signature ni la confiance ne sont vérifiées.
+* *Alternative en panne.* Elle est ignorée : le certificat est déjà émis.
+* *Extensions.* `post` (avec une autre clé ou sans `kid`), `resource` et `parse` sont `protected`, pour que la révocation et ARI rouvrent `Client` dans leur propre fichier.
 
 == Décisions
 

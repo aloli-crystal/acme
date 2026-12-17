@@ -11,7 +11,7 @@ Le client en ligne de commande vit dans un dépôt séparé, https://github.com/
 
 == Statut
 
-IMPORTANT: Les clés, les CSR, les signatures JWS, les valeurs de défi et le transport HTTP existent aujourd'hui. La bibliothèque ne sait pas encore commander un certificat.
+La bibliothèque sait obtenir un certificat de bout en bout. Elle est jeune : essayez-la d'abord sur l'environnement de préproduction de votre autorité.
 
 [cols="1,3,1",options="header"]
 |===
@@ -35,7 +35,7 @@ IMPORTANT: Les clés, les CSR, les signatures JWS, les valeurs de défi et le tr
 
 | `Acme::Client`
 | Répertoire, nonces, compte, commande, autorisation, défi, finalisation.
-| répertoire et nonces disponibles ; le reste est prévu (lot L4)
+| disponible
 |===
 
 La révocation et ARI (RFC 9773) viendront plus tard (lot L14).
@@ -54,6 +54,44 @@ Crystal 1.19.1 ou plus récent est nécessaire, avec libcrypto (OpenSSL 1.1.1 ou
 Les tests demandent aussi la commande `openssl`.
 
 == Utilisation
+
+Une émission complète avec DNS-01. La publication de la valeur TXT revient à l'appelant :
+
+[source,crystal]
+----
+require "acme"
+
+transport = Acme::DefaultHttpTransport.new # ca_file: "racine.pem" pour un banc de test
+client = Acme::Client.new(directory_url, account_key, transport, user_agent: "bezel/0.1.0")
+
+# Compte existant, ou nouveau après accord explicite sur les conditions.
+client.find_account || client.create_account(
+  contacts: ["mailto:admin@example.net"], terms_agreed: true)
+
+order = client.create_order(["example.net", "*.example.net"])
+pending = client.authorizations(order).select(&.pending?)
+
+# Toutes les preuves d'abord : deux valeurs TXT peuvent partager un nom.
+pending.each do |authorization|
+  challenge = authorization.challenge("dns-01")
+  value = Acme::Challenge.dns01_value(client.key_authorization(challenge))
+  publish_txt("_acme-challenge.#{authorization.domain}", value)
+end
+pending.each do |authorization|
+  client.respond(authorization.challenge("dns-01"))
+  client.wait_authorization(authorization)
+end
+
+certificate_key = Acme::Crypto::Key.generate
+order = client.finalize_order(order, certificate_key)
+chain = client.certificate_chain(order, certificate_key, preferred_issuer: "ISRG Root X1")
+chain.to_pem         # certificat et intermédiaires
+chain.leaf.not_after # date d'expiration
+----
+
+Après une interruption, gardez `order.url` et les clés : `client.order(url)` puis `finalize_order` reprennent la commande où elle en était.
+
+Les briques s'utilisent aussi séparément :
 
 [source,crystal]
 ----
@@ -102,6 +140,20 @@ Une erreur est une `Acme::Error`, qui porte un code et des paramètres :
 | `invalidResponse` | contenu inattendu (`url`, `field`)
 | `unsupportedResource` | ressource absente du répertoire (`resource`, `url`)
 | `noNonce` | l'autorité n'a pas donné de nonce valide (`url`)
+| `noAccount` | pas d'URL de compte : appelez d'abord `find_account` ou `create_account`
+| `termsNotAgreed` | conditions d'utilisation non acceptées par l'appelant (`terms`)
+| `invalidContactUrl` | contact mal formé, ou `mailto` avec des en-têtes ou plusieurs adresses (`contact`)
+| `invalidMacKey` | clé MAC d'EAB vide ou hors base64url
+| `invalidMacKeyId` | identifiant de clé d'EAB vide ou hors ASCII imprimable
+| `challengeNotOffered` | type de défi non proposé (`domain`, `challenge`, `offered`)
+| `authorizationFailed` | `AuthorizationFailed` : défi en échec ou autorisation inutilisable (`domain`, `status`, `url`, et s'ils sont connus `challenge`, `problem`, `type`, `detail`, `instance`)
+| `orderFailed` | `OrderFailed` : commande invalide (`names`, `url`, et s'ils sont connus `problem`, `type`, `detail`, `instance`)
+| `waitTimeout` | pas d'état final dans le délai (`resource` : `authorization` ou `order`, `url`, `timeout` en secondes)
+| `accountKeyReuse` | la clé du certificat est celle du compte
+| `certificateNotReady` | la commande n'a pas encore de certificat (`url`)
+| `certificateKeyMismatch` | le certificat porte une autre clé publique (`url`)
+| `invalidCertificateChain` | autre chose qu'une suite de certificats PEM
+| `invalidCertificate` | certificat DER illisible
 |===
 
 Une erreur renvoyée par l'autorité est une `Acme::ProblemError`. Son code est le dernier élément du type de la RFC 8555 (`badCSR`, `rateLimited`…), ou `unknownProblem`.

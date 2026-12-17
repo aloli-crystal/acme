@@ -10,7 +10,7 @@ The command-line client lives in a separate repository, https://github.com/aloli
 
 == Status
 
-IMPORTANT: Keys, CSRs, JWS signatures, challenge values and the HTTP transport exist today. The library cannot order a certificate yet.
+The library can obtain a certificate from start to finish. It is young: try it on your authority's staging environment first.
 
 [cols="1,3,1",options="header"]
 |===
@@ -34,7 +34,7 @@ IMPORTANT: Keys, CSRs, JWS signatures, challenge values and the HTTP transport e
 
 | `Acme::Client`
 | Directory, nonces, account, order, authorization, challenge, finalization.
-| directory and nonces available; the rest planned (lot L4)
+| available
 |===
 
 Revocation and ARI (RFC 9773) come later (lot L14).
@@ -53,6 +53,44 @@ Crystal 1.19.1 or later is required, along with libcrypto (OpenSSL 1.1.1 or late
 The specs also need the `openssl` command.
 
 == Usage
+
+A full issuance with DNS-01. Publishing the TXT value is up to the caller:
+
+[source,crystal]
+----
+require "acme"
+
+transport = Acme::DefaultHttpTransport.new # ca_file: "root.pem" for a test bench
+client = Acme::Client.new(directory_url, account_key, transport, user_agent: "bezel/0.1.0")
+
+# Existing account, or a new one once the terms are explicitly accepted.
+client.find_account || client.create_account(
+  contacts: ["mailto:admin@example.net"], terms_agreed: true)
+
+order = client.create_order(["example.net", "*.example.net"])
+pending = client.authorizations(order).select(&.pending?)
+
+# All proofs first: two TXT values may share one name.
+pending.each do |authorization|
+  challenge = authorization.challenge("dns-01")
+  value = Acme::Challenge.dns01_value(client.key_authorization(challenge))
+  publish_txt("_acme-challenge.#{authorization.domain}", value)
+end
+pending.each do |authorization|
+  client.respond(authorization.challenge("dns-01"))
+  client.wait_authorization(authorization)
+end
+
+certificate_key = Acme::Crypto::Key.generate
+order = client.finalize_order(order, certificate_key)
+chain = client.certificate_chain(order, certificate_key, preferred_issuer: "ISRG Root X1")
+chain.to_pem         # certificate and intermediates
+chain.leaf.not_after # expiry date
+----
+
+After an interruption, keep `order.url` and the keys: `client.order(url)` then `finalize_order` resume where the order stopped.
+
+The building blocks can be used alone:
 
 [source,crystal]
 ----
@@ -101,6 +139,20 @@ Errors are `Acme::Error` instances carrying a code and parameters:
 | `invalidResponse` | unexpected content (`url`, `field`)
 | `unsupportedResource` | resource missing from the directory (`resource`, `url`)
 | `noNonce` | the authority gave no valid nonce (`url`)
+| `noAccount` | no account URL: call `find_account` or `create_account` first
+| `termsNotAgreed` | terms of service not accepted by the caller (`terms`)
+| `invalidContactUrl` | malformed contact, or `mailto` with headers or several addresses (`contact`)
+| `invalidMacKey` | EAB MAC key empty or not base64url
+| `invalidMacKeyId` | EAB key identifier empty or not printable ASCII
+| `challengeNotOffered` | challenge type not offered (`domain`, `challenge`, `offered`)
+| `authorizationFailed` | `AuthorizationFailed`: failed challenge or unusable authorization (`domain`, `status`, `url`, and if known `challenge`, `problem`, `type`, `detail`, `instance`)
+| `orderFailed` | `OrderFailed`: invalid order (`names`, `url`, and if known `problem`, `type`, `detail`, `instance`)
+| `waitTimeout` | no final state in time (`resource`: `authorization` or `order`, `url`, `timeout` in seconds)
+| `accountKeyReuse` | the certificate key is the account key
+| `certificateNotReady` | the order has no certificate yet (`url`)
+| `certificateKeyMismatch` | the certificate carries another public key (`url`)
+| `invalidCertificateChain` | anything but a sequence of PEM certificates
+| `invalidCertificate` | unreadable DER certificate
 |===
 
 An error sent by the authority is an `Acme::ProblemError`. Its code is the last element of the RFC 8555 type (`badCSR`, `rateLimited`…), or `unknownProblem`.

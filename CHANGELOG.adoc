@@ -8,6 +8,21 @@ https://keepachangelog.com/1.1.0/[Keep a Changelog] and
 versioning follows https://semver.org/[SemVer]
 (3-digit for creations, 4-digit for ports of Ruby gems).
 
+== v0.1.5 — 2026-12-17
+
+=== Added
+
+* `Acme::Client` can obtain a certificate (lot L4): account creation
+  and lookup, explicit acceptance of the terms, external account
+  binding (HS256), orders, authorizations, challenges, bounded waits
+  honouring `Retry-After`, finalization, default and alternate chains,
+  authorization deactivation.
+* `Acme::AuthorizationFailed` and `Acme::OrderFailed`, carrying the
+  explanation of the authority.
+* `Acme::Crypto::Certificate` and `Acme::Crypto::CertificateChain`:
+  names, validity dates and issuer of a PEM chain, which must contain
+  certificates only.
+
 == v0.1.4 — 2026-12-17
 
 === Added

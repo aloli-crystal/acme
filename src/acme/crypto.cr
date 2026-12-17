@@ -3,6 +3,7 @@ require "./crypto/lib_crypto"
 require "./crypto/key"
 require "./crypto/p256_key"
 require "./crypto/csr"
+require "./crypto/certificate"
 
 module Acme
   # Clés, signatures et demandes de certificat, par libcrypto.

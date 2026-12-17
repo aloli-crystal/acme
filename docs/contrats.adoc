@@ -22,7 +22,7 @@ Après la fusion, un lot peut ajouter une méthode, ou un paramètre facultatif 
 Renommer, retirer ou changer un type demande l'accord de l'opérateur.
 
 Dans les extraits, `NotImplementedError` marque ce qu'un lot doit écrire, avec le numéro du lot.
-Les lots L1 à L3 sont livrés : leur code dans `src/` fait foi, et ce document signale ce qu'ils ont ajouté.
+Les lots L1 à L4 sont livrés : leur code dans `src/` fait foi, et ce document signale ce qu'ils ont ajouté.
 
 == Modules
 
@@ -231,7 +231,7 @@ end
 * Les requêtes ACME utilisent la forme aplatie, avec `alg`, `nonce`, `url` et soit `jwk`, soit `kid` dans l'en-tête protégé, jamais les deux (RFC 8555, section 6.2). La forme compacte reste prévue par le plan.
 * `jwk` sert à créer le compte, et à révoquer avec la clé du certificat ; toutes les autres requêtes portent `kid`, l'URL du compte (RFC 8555, section 6.2).
 * `url` est la chaîne exacte fournie par le serveur, sans réencodage (RFC 8555, section 6.4).
-* La liaison à un compte externe (EAB) est une JWS différente : MAC, sans `nonce` (RFC 8555, section 7.3.4). `sign` ne la couvre pas ; son interface reste à définir dans L4.
+* La liaison à un compte externe (EAB) est une JWS différente : MAC, sans `nonce` (RFC 8555, section 7.3.4). `sign` ne la couvre pas : voir `Client::ExternalAccount`.
 
 == Défis
 
@@ -291,11 +291,81 @@ module Acme
 end
 ----
 
-* Les méthodes ne sont pas fixées ici : L4 suit L3, et les lots de `bezel` qui s'en servent attendent la fin de L4.
 * Les objets reçus de l'autorité sont rangés sous `Acme::Client` (`Client::Order`, `Client::Authorization`, `Client::Challenge`), car `Acme::Challenge` désigne déjà le module de calcul.
 * *Ajouté par L3* : `directory` (répertoire, gardé en mémoire), et les options `user_agent`, `language` et `max_nonce_retries` du constructeur.
 * Chaque requête porte un `User-Agent` (obligatoire) et devrait porter un `Accept-Language` (RFC 8555, section 6.1).
 * Après un `badNonce`, la nouvelle tentative utilise le nonce de la réponse d'erreur (RFC 8555, section 6.5).
+
+=== API livrée par L4
+
+[source,crystal]
+----
+class Acme::Client
+  def initialize(directory_url : String, key : Crypto::Key,
+                 transport : HttpTransport = DefaultHttpTransport.new,
+                 *, account_url : String? = nil, user_agent : String? = nil,
+                 language : String = "en", max_nonce_retries : Int32 = 10)
+
+  # Répertoire
+  def directory : Directory                  # .url?(nom), .meta.terms_of_service,
+                                             # .meta.external_account_required?, .meta.caa_identities
+  # Compte
+  def account_url : String?                  # à conserver pour reprendre le compte
+  def find_account : Account?                # nil s'il n'existe pas ; n'en crée jamais
+  def create_account(*, contacts = [] of String, terms_agreed = false,
+                     external_account : ExternalAccount? = nil) : Account
+  def account : Account                      # .url, .status, .valid?, .contacts
+
+  # Commande
+  def create_order(names : Array(String)) : Order
+  def order(url : String) : Order            # .url, .status, .names, .certificate_url, .error,
+                                             # .pending? .ready? .processing? .valid? .invalid?
+  def authorizations(order : Order) : Array(Authorization)
+  def authorization(url : String) : Authorization
+                                             # .url, .domain, .wildcard?, .status, .pending?, .valid?,
+                                             # .challenge(type), .challenge?(type), .challenges
+  # Défi
+  def key_authorization(challenge : Challenge) : String   # challenge : .type, .token, .status, .error
+  def respond(challenge : Challenge) : Challenge
+  def wait_authorization(authorization : Authorization, timeout = 2.minutes) : Authorization
+  def deactivate_authorization(authorization : Authorization) : Authorization
+
+  # Émission
+  def finalize_order(order : Order, certificate_key : Crypto::Key, timeout = 2.minutes) : Order
+  def certificate_chain(order : Order, certificate_key : Crypto::Key,
+                        preferred_issuer : String? = nil) : Crypto::CertificateChain
+  def certificate_chains(order : Order, certificate_key : Crypto::Key) : Array(Crypto::CertificateChain)
+end
+
+Acme::Client::ExternalAccount.new(key_id, mac_key)   # clé MAC en base64url
+
+class Acme::Crypto::CertificateChain
+  def self.from_pem(pem : String) : self     # lit aussi une chaîne déjà stockée
+  def certificates : Array(Certificate)
+  def leaf : Certificate
+  def to_pem : String                        # chaîne complète
+  def intermediates_pem : String
+  def issued_by?(common_name : String) : Bool
+end
+
+class Acme::Crypto::Certificate
+  def names : Array(String)                  # noms DNS du SAN
+  def not_before : Time
+  def not_after : Time                       # pour décider d'un renouvellement
+  def issuer_common_name : String?
+  def subject_common_name : String?
+  def for_key?(key : Crypto::Key) : Bool
+  def der : Bytes
+  def to_pem : String
+end
+----
+
+* `finalize_order` et non `finalize` : Crystal réserve `finalize` au ramasse-miettes.
+* Les objets reçus sont des instantanés. Pour l'état actuel, relire `order(url)` ou `authorization(url)`.
+* `wait_authorization` et `finalize_order` peuvent être rappelées après une erreur du réseau : elles reprennent où elles en étaient.
+* Pour un wildcard et son apex, publier toutes les preuves avant le premier `respond` : les deux valeurs TXT partagent le même nom.
+* Une autorisation qui ne répond pas `true` à `pending?` ne demande aucun défi ; si elle n'est pas `valid?` non plus, `wait_authorization` lève l'erreur qui convient.
+* `AuthorizationFailed` (`authorizationFailed`) et `OrderFailed` (`orderFailed`) portent `problem`, l'explication de l'autorité. La liste complète des codes est dans `README.fr.adoc`.
 
 == Sources
 
