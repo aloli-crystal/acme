@@ -1,5 +1,5 @@
 name: acme
-version: 0.1.5
+version: 0.1.6
 
 description: |
   ACME (RFC 8555) client library for Crystal.

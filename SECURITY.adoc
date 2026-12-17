@@ -47,5 +47,5 @@ They apply to every lot.
 
 * No key, token or secret in the code, tests, logs or error messages.
 * No home-made cryptography: only functions of the system library (libcrypto).
-* No request to a production certificate authority from the tests.
+* No request to a real certificate authority from the tests: only fakes and a local Pebble. The key in `scripts/pebble.sh` is the published example key of Pebble.
 * The account key is distinct from certificate keys (RFC 8555, section 11.1).

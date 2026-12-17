@@ -158,6 +158,18 @@ Errors are `Acme::Error` instances carrying a code and parameters:
 An error sent by the authority is an `Acme::ProblemError`. Its code is the last element of the RFC 8555 type (`badCSR`, `rateLimited`…), or `unknownProblem`.
 Its parameters are `status`, `type` and `url`, plus `detail`, `instance` and `retryAfter` (seconds) when known.
 
+== Integration tests
+
+The end-to-end specs need https://github.com/letsencrypt/pebble[Pebble] v2.10.3 and its challenge server, and are skipped by a plain `crystal spec`:
+
+[source,shell]
+----
+PEBBLE_BIN=/path/to/pebble CHALLTESTSRV_BIN=/path/to/pebble-challtestsrv scripts/pebble.sh crystal spec spec/integration
+----
+
+The script starts the bench on `127.0.0.1`, passes its addresses to the command in `ACME_PEBBLE_*` variables, then stops everything.
+Its header lists the variables and the settings.
+
 == Platforms
 
 FreeBSD is the target platform; the code is meant to stay compatible with Linux and macOS.

@@ -8,6 +8,18 @@ https://keepachangelog.com/1.1.0/[Keep a Changelog] et le
 versioning suit https://semver.org/[SemVer]
 (3 chiffres pour création, 4 pour portage de gem Ruby).
 
+== v0.1.6 — 2026-12-17
+
+=== Ajouté
+
+* `scripts/pebble.sh` (lot L5) : lance une commande face à un banc de
+  test Pebble local, sur des ports choisis au hasard, puis l'arrête.
+* Tests de bout en bout contre Pebble, ignorés sans le banc : HTTP-01,
+  DNS-01, wildcard avec son apex, compte externe, défis en échec, nonces
+  refusés, autorisation réutilisée, chaîne alternative. `openssl`
+  contrôle les certificats émis.
+* CI : job Pebble sous Linux, avec des archives contrôlées par SHA-256.
+
 == v0.1.5 — 2026-12-17
 
 === Ajouté

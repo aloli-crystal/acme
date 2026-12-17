@@ -99,6 +99,13 @@ Les interfaces entre ces modules sont dans `docs/contrats.adoc`.
 * *Alternative en panne.* Elle est ignorée : le certificat est déjà émis.
 * *Extensions.* `post` (avec une autre clé ou sans `kid`), `resource` et `parse` sont `protected`, pour que la révocation et ARI rouvrent `Client` dans leur propre fichier.
 
+== Banc de test Pebble
+
+* *Un script qui enveloppe une commande.* `scripts/pebble.sh` arrête les serveurs quand la commande se termine, échoue ou reçoit un signal : aucun processus ne reste, sauf si le script est tué par `SIGKILL`.
+* *Ports au hasard.* Un port déjà pris fait recommencer avec d'autres.
+* *Réglages sévères.* 30 % des nonces sont refusés, les autorisations valides sont toujours réutilisées, et une seconde racine fournit une chaîne alternative. La CI ajoute un passage en mode strict, avec compte externe exigé et validation lente.
+* *Réutilisable.* Rien n'y est propre à ce dépôt : `bezel` peut l'appeler avec sa propre commande.
+
 == Décisions
 
 Elles viennent du plan (`docs/bezel-plan-de-portage.adoc`), qui en donne les raisons.
