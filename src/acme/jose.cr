@@ -51,8 +51,17 @@ module Acme
     # Sans `kid`, l'en-tête protégé porte `jwk` ; sinon il porte `kid`.
     # `payload` vide donne une requête « POST-as-GET » (section 6.3), à ne pas
     # confondre avec `{}`, qui sert à déclencher un défi.
+    #
+    # Lève `invalidNonce` si *nonce* est vide ou hors de l'alphabet base64url
+    # (section 6.5.2), `invalidUrl` (paramètre `url`) ou `invalidKid` (paramètre
+    # `kid`) si l'un d'eux est vide ou n'est pas en UTF-8 valide.
     def self.sign(key : Crypto::Key, payload : String, url : String,
                   nonce : String, kid : String? = nil) : String
+      raise Error.new("invalidNonce") if nonce.empty? || !base64url?(nonce)
+      raise Error.new("invalidUrl", {"url" => Error.printable(url)}) if url.empty? || !url.valid_encoding?
+      if kid && (kid.empty? || !kid.valid_encoding?)
+        raise Error.new("invalidKid", {"kid" => Error.printable(kid)})
+      end
       header = JSON.build do |json|
         json.object do
           json.field "alg", key.jws_algorithm

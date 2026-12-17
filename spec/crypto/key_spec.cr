@@ -8,6 +8,26 @@ end
 
 private P256 = {"-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256", "-pkeyopt", "ec_param_enc:named_curve"}
 
+# Clé SM2, créée pour ce test par openssl. Son SubjectPublicKeyInfo fait 91 octets,
+# comme celui d'une clé P-256 : seul l'identifiant de courbe les distingue.
+private SM2_PEM = <<-PEM
+  -----BEGIN PRIVATE KEY-----
+  MIGHAgEAMBMGByqGSM49AgEGCCqBHM9VAYItBG0wawIBAQQgSkXd97tvFYBgDjFn
+  VK3VfoBHPaZyENPLXMWPHnygg4ChRANCAAQA1oCwJ3XpHQnEAVJKMcme/7RLAFcD
+  UU0ZJcQe3AjkqYCFSlH/3ERsYZaBlhg3Guxa4Q9Bfz7dxksqtJxrbHI4
+  -----END PRIVATE KEY-----
+  PEM
+
+# `fail!` et `with_clean_error_queue` ne sont accessibles que dans leur module.
+module Acme::Crypto
+  def self.failure_for_spec
+    with_clean_error_queue do
+      LibCrypto.obj_txt2obj("pas.un.oid", 1)
+      fail!("OBJ_txt2obj")
+    end
+  end
+end
+
 describe Acme::Crypto::Key do
   describe ".generate" do
     it "crée une clé P-256 qu'openssl reconnaît" do
@@ -87,9 +107,11 @@ describe Acme::Crypto::Key do
     it "refuse une autre courbe et un autre type de clé" do
       [
         genpkey("-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-384", "-pkeyopt", "ec_param_enc:named_curve"),
-        # secp256k1 a la même taille que P-256.
+        # Même corps de 256 bits que P-256, mais un SubjectPublicKeyInfo de 88
+        # octets au lieu de 91.
         OpenSSLCli.run!(["ecparam", "-name", "secp256k1", "-genkey"]),
         genpkey("-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048"),
+        SM2_PEM,
       ].each do |pem|
         expect_acme_error("unsupportedKey") { Key.from_pem(pem) }
       end
@@ -197,12 +219,30 @@ describe "Acme::Crypto::P256Key.raw_signature" do
     end
   end
 
+  it "n'attribue pas à l'opération une erreur laissée par un autre code" do
+    failure = -> { expect_acme_error("cryptoFailure") { Acme::Crypto::P256Key.raw_signature(Bytes[0x30]) }.params }
+    expected = failure.call
+    expected["operation"].should eq("d2i_ECDSA_SIG")
+    LibCrypto.obj_txt2obj("pas.un.oid", 1)
+    failure.call.should eq(expected)
+  end
+
   it "refuse un DER invalide ou un entier trop long" do
     too_long = EcDer.tlv(0x30, EcDer.integer(Bytes.new(33, 1_u8)), EcDer.integer(Bytes[1]))
     [Bytes[0x30, 0x02, 0x02], too_long].each do |der|
       error = expect_acme_error("cryptoFailure") { Acme::Crypto::P256Key.raw_signature(der) }
       error.params.has_key?("operation").should be_true
     end
+    LibCrypto.err_get_error.should eq(0)
+  end
+end
+
+describe "Acme::Crypto.fail!" do
+  it "donne l'opération et l'erreur d'OpenSSL" do
+    error = expect_acme_error("cryptoFailure") { Acme::Crypto.failure_for_spec }
+    error.params.keys.should eq(%w[operation openssl])
+    error.params["operation"].should eq("OBJ_txt2obj")
+    error.params["openssl"].should match(/\Aerror:[0-9A-F]+:/i)
     LibCrypto.err_get_error.should eq(0)
   end
 end

@@ -26,6 +26,21 @@ module Acme
       end
     end
 
+    # Garantit que *key* n'est pas ramassée avant ce point : à appeler après une
+    # fonction C qui utilise sa clé libcrypto.
+    #
+    # Sans cela, le compilateur peut oublier `key` dès qu'il a lu le pointeur, et
+    # un ramassage lancé par un autre fil d'exécution libérerait la clé en cours
+    # d'usage. L'instruction vide oblige à garder la référence, que le
+    # ramasse-miettes trouve alors dans un registre ou sur la pile.
+    protected def self.keep_alive(key : Key) : Nil
+      # L'adresse passe par une variable : une conversion dans `asm` fait échouer
+      # le compilateur (constaté avec Crystal 1.21.1).
+      address = key.object_id
+      # ameba:disable Lint/UnusedExpression
+      asm("" :: "r"(address) :: "volatile")
+    end
+
     # Lève `cryptoFailure`. *operation* est le nom de la fonction C en échec ;
     # le paramètre `openssl` reprend la première erreur de la file (bibliothèque
     # et motif, jamais de donnée).

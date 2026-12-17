@@ -76,7 +76,11 @@ module Acme
 
       # Vrai si le certificat porte la clé publique de *key*.
       def for_key?(key : Key) : Bool
-        Crypto.with_clean_error_queue { @public_key == Certificate.public_key(key.evp_pkey) }
+        Crypto.with_clean_error_queue do
+          public_key = Certificate.public_key(key.evp_pkey)
+          Crypto.keep_alive(key)
+          @public_key == public_key
+        end
       end
 
       protected def self.public_key(pkey : LibCrypto::EvpPKey) : Bytes
@@ -120,8 +124,22 @@ module Acme
           LibCrypto.obj_obj2nid(LibCrypto.x509_extension_get_object(extension)) == LibCrypto::NID_subject_alt_name
         end
         return [] of String unless index
-        OpenSSL::X509::Extension.new(LibCrypto.x509_get_ext(x509, index)).value
-          .split(", ").compact_map(&.lchop?("DNS:")).map(&.downcase)
+        print(LibCrypto.x509_get_ext(x509, index)).split(", ").compact_map(&.lchop?("DNS:")).map(&.downcase)
+      end
+
+      # Texte d'une extension, sous la forme `DNS:a, DNS:b`. La classe équivalente
+      # de la bibliothèque standard ne libère pas son BIO.
+      private def print(extension : LibCrypto::X509_EXTENSION) : String
+        bio = LibCrypto.BIO_new(LibCrypto.bio_s_mem)
+        Crypto.fail!("BIO_new") if bio.null?
+        begin
+          raise Error.new("invalidCertificate") unless LibCrypto.x509v3_ext_print(bio, extension, 0, 0) == 1
+          data = Pointer(UInt8).null
+          size = LibCrypto.BIO_ctrl(bio, LibCrypto::BIO_CTRL_INFO, 0, pointerof(data).as(Void*))
+          size > 0 ? String.new(data, size).scrub : ""
+        ensure
+          LibCrypto.BIO_free(bio)
+        end
       end
     end
 

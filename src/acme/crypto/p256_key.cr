@@ -105,6 +105,7 @@ module Acme
             unless LibCrypto.pem_write_bio_private_key(bio, @pkey, nil, nil, 0, nil, nil) == 1
               Crypto.fail!("PEM_write_bio_PrivateKey")
             end
+            Crypto.keep_alive(self)
             data = Pointer(UInt8).null
             size = LibCrypto.BIO_ctrl(bio, LibCrypto::BIO_CTRL_INFO, 0, pointerof(data).as(Void*))
             Crypto.fail!("BIO_ctrl") if size <= 0 || data.null?
@@ -143,6 +144,7 @@ module Acme
             unless LibCrypto.evp_digestsign(ctx, der.to_unsafe, pointerof(size), data.to_unsafe, LibC::SizeT.new(data.size)) == 1
               Crypto.fail!("EVP_DigestSign")
             end
+            Crypto.keep_alive(self)
             P256Key.raw_signature(der.to_slice[0, size])
           ensure
             LibCrypto.evp_md_ctx_free(ctx)

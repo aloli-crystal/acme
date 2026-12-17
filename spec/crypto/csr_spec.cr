@@ -29,6 +29,12 @@ describe "Acme::Crypto.csr" do
     OpenSSLCli.run!(["req", "-noout", "-subject"], pem).strip.should match(/\Asubject=\s*\/?\z/)
   end
 
+  it "met les noms en minuscules et retire les doublons, quelle que soit la casse" do
+    names = ["Example.NET", "*.example.net", "example.net", "*.EXAMPLE.net"]
+    result = read_csr(Acme::Crypto.csr(Acme::Crypto::Key.generate, names))
+    result.output.scan(/DNS:([^\s,]+)/).map(&.[1]).should eq(["example.net", "*.example.net"])
+  end
+
   it "accepte cent noms et retire les doublons" do
     names = Array.new(100) { |i| "hote-#{i}.example.net" }
     result = read_csr(Acme::Crypto.csr(Acme::Crypto::Key.generate, names + names))
@@ -40,6 +46,10 @@ describe "Acme::Crypto.csr" do
     name = "#{label}.#{label}.#{label}.#{"b" * 61}"
     name.bytesize.should eq(253)
     read_csr(Acme::Crypto.csr(Acme::Crypto::Key.generate, [name])).output.should contain("DNS:#{name}")
+
+    too_long = "#{label}.#{label}.#{label}.#{"b" * 62}"
+    too_long.bytesize.should eq(254)
+    expect_acme_error("invalidName") { Acme::Crypto.csr(Acme::Crypto::Key.generate, [too_long]) }
   end
 
   it "refuse une liste vide" do

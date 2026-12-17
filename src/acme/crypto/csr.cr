@@ -6,8 +6,9 @@ module Acme
     # SAN seul, et un nom commun est limité à 64 caractères.
     #
     # Les noms sont des noms DNS en ASCII (un nom internationalisé s'écrit sous
-    # sa forme `xn--`), éventuellement précédés de `*.`. Les doublons sont
-    # retirés. Lève `Acme::Error` avec le code `noName` si la liste est vide,
+    # sa forme `xn--`), éventuellement précédés de `*.`. Ils sont mis
+    # en minuscules et les doublons sont retirés, car la casse ne compte pas
+    # (RFC 4343). Lève `Acme::Error` avec le code `noName` si la liste est vide,
     # ou `invalidName` (paramètre `name`) pour un nom refusé.
     def self.csr(key : Key, names : Array(String)) : Bytes
       raise Error.new("noName") if names.empty?
@@ -17,7 +18,7 @@ module Acme
       end
       # Sans risque d'injection : `dns_name?` exclut la virgule, le deux-points,
       # l'octet nul et le retour à la ligne, seuls caractères spéciaux ici.
-      san = names.uniq.join(',') { |name| "DNS:#{name}" }
+      san = names.map(&.downcase).uniq!.join(',') { |name| "DNS:#{name}" }
 
       with_clean_error_queue do
         request = LibCrypto.x509_req_new
@@ -29,6 +30,7 @@ module Acme
           add_subject_alt_name(request, san)
           # Renvoie la taille de la signature, et non 1.
           fail!("X509_REQ_sign") unless LibCrypto.x509_req_sign(request, key.evp_pkey, LibCrypto.evp_sha256) > 0
+          keep_alive(key)
 
           size = LibCrypto.i2d_x509_req(request, nil)
           fail!("i2d_X509_REQ") unless size > 0

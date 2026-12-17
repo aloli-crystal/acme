@@ -8,6 +8,27 @@ https://keepachangelog.com/1.1.0/[Keep a Changelog] and
 versioning follows https://semver.org/[SemVer]
 (3-digit for creations, 4-digit for ports of Ruby gems).
 
+== v0.1.7 — 2026-12-17
+
+Fixes after the review of lots L1 and L2.
+
+=== Changed
+
+* `Acme::JOSE.sign` rejects a nonce that is empty or not base64url
+  (`invalidNonce`), and a `url` or `kid` that is empty or not valid
+  UTF-8 (`invalidUrl`, `invalidKid`).
+* `Acme::Crypto.csr` lowercases names and removes duplicates
+  regardless of case, as `create_order` does.
+
+=== Fixed
+
+* A key can no longer be collected by another thread while libcrypto
+  is using it.
+* Memory specs measure the memory allocated by libcrypto instead of
+  the resident peak: each missing release is now detected.
+* Specs: SM2 key, 254-byte name, OpenSSL error parameters.
+* READMEs: how to use this shard along with `jose` and `saml`.
+
 == v0.1.6 — 2026-12-17
 
 === Added

@@ -107,11 +107,26 @@ describe Acme::JOSE do
     end
 
     it "échappe les valeurs venues du serveur" do
-      nonce = %(a","url":"https://evil.example)
-      jws = JSON.parse(JOSE.sign(Acme::Crypto::Key.generate, "", url, nonce, "kid"))
+      kid = %(a","url":"https://evil.example)
+      jws = JSON.parse(JOSE.sign(Acme::Crypto::Key.generate, "", url, "nonce", kid))
       header = JSON.parse(decoded(jws["protected"]))
-      header["nonce"].should eq(nonce)
+      header["kid"].should eq(kid)
       header["url"].should eq(url)
+    end
+
+    it "refuse un nonce hors de base64url" do
+      ["", "a=", "a+b", "a b", "a\n", "é", "\xff"].each do |nonce|
+        expect_acme_error("invalidNonce") { JOSE.sign(RfcVectors.a3_key, "", url, nonce) }
+      end
+    end
+
+    it "refuse une url ou un kid vide, ou qui n'est pas en UTF-8" do
+      ["", "https://example.com/\xff"].each do |value|
+        error = expect_acme_error("invalidUrl") { JOSE.sign(RfcVectors.a3_key, "", value, "n") }
+        error.params["url"].valid_encoding?.should be_true
+        error = expect_acme_error("invalidKid") { JOSE.sign(RfcVectors.a3_key, "", url, "n", value) }
+        error.params["kid"].valid_encoding?.should be_true
+      end
     end
   end
 end

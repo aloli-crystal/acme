@@ -56,8 +56,9 @@ Les interfaces entre ces modules sont dans `docs/contrats.adoc`.
 * *Le SubjectPublicKeyInfo fait foi.* Le type de clé, la courbe et le point public se lisent dans le DER de la clé publique, de taille et de préfixe fixes pour P-256. Les accesseurs d'OpenSSL changent d'une version à l'autre, ce format non. Les paramètres de courbe explicites et les points compressés sont donc refusés.
 * *File d'erreurs.* Elle est partagée avec TLS dans un même fil d'exécution : chaque opération la vide avant et après.
 * *Mémoire.* Les objets temporaires sont libérés dans un `ensure` ; la clé l'est par le finaliseur. `dup` et `clone` renvoient la même clé, pour ne pas la libérer deux fois.
+* *Clé gardée en vie.* `keep_alive`, après chaque appel C qui utilise une clé, empêche un autre fil d'exécution de la ramasser pendant l'appel.
 * *Aucune invite.* La lecture d'un PEM reçoit une fonction de rappel qui abandonne : sans elle, libcrypto demanderait la phrase secrète sur le terminal.
-* *Noms de SAN.* Ils entrent dans une chaîne de configuration OpenSSL où la virgule sépare les valeurs : seuls passent des noms DNS stricts.
+* *Noms de SAN.* Ils entrent dans une chaîne de configuration OpenSSL où la virgule sépare les valeurs : seuls passent des noms DNS stricts, mis en minuscules.
 * *Conflit possible.* Crystal refuse deux déclarations différentes d'un même symbole C. Les déclarations communes suivent celles du shard `jose`, à charger avant `acme` dans un même programme ; le shard `saml` utilise d'autres types et ne peut pas cohabiter.
 
 == `Acme::JOSE` et `Acme::Challenge`

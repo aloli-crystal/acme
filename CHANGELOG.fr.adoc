@@ -8,6 +8,27 @@ https://keepachangelog.com/1.1.0/[Keep a Changelog] et le
 versioning suit https://semver.org/[SemVer]
 (3 chiffres pour création, 4 pour portage de gem Ruby).
 
+== v0.1.7 — 2026-12-17
+
+Corrections après relecture des lots L1 et L2.
+
+=== Modifié
+
+* `Acme::JOSE.sign` refuse un nonce vide ou hors base64url
+  (`invalidNonce`), et une `url` ou un `kid` vide ou qui n'est pas en
+  UTF-8 valide (`invalidUrl`, `invalidKid`).
+* `Acme::Crypto.csr` met les noms en minuscules et retire les doublons
+  sans tenir compte de la casse, comme `create_order`.
+
+=== Corrigé
+
+* Une clé ne peut plus être ramassée par un autre fil d'exécution
+  pendant que libcrypto l'utilise.
+* Les tests de mémoire mesurent la mémoire allouée par libcrypto, et non
+  le pic résident : chaque libération oubliée est maintenant détectée.
+* Tests : clé SM2, nom de 254 octets, paramètres d'erreur d'OpenSSL.
+* README : cohabitation avec les shards `jose` et `saml`.
+
 == v0.1.6 — 2026-12-17
 
 === Ajouté

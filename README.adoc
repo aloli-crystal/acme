@@ -52,6 +52,12 @@ dependencies:
 Crystal 1.19.1 or later is required, along with libcrypto (OpenSSL 1.1.1 or later) and `pkg-config`, which Crystal uses to detect the OpenSSL version.
 The specs also need the `openssl` command.
 
+=== With other shards that bind libcrypto
+
+Crystal rejects two different declarations of the same C function.
+With the `jose` shard, write `require "jose"` before `require "acme"`.
+The `saml` shard declares other types and cannot be used in the same program.
+
 == Usage
 
 A full issuance with DNS-01. Publishing the TXT value is up to the caller:
@@ -126,9 +132,11 @@ Errors are `Acme::Error` instances carrying a code and parameters:
 | `noName` | empty list of names
 | `invalidName` | rejected DNS name (`name` parameter, escaped)
 | `invalidBase64url` | malformed base64url, or with a trailing `=`
+| `invalidNonce` | nonce empty or outside the base64url alphabet, given to `JOSE.sign`
+| `invalidKid` | `kid` empty or not valid UTF-8, given to `JOSE.sign` (`kid`)
 | `invalidToken` | challenge token empty or outside the base64url alphabet
 | `cryptoFailure` | libcrypto failure (`operation` and `openssl` parameters)
-| `invalidUrl` | malformed URL, not `https`, or with credentials (`url`)
+| `invalidUrl` | empty or malformed URL, not `https`, or with credentials (`url`)
 | `invalidCaFile` | unreadable root file (`path`)
 | `connectionFailed` | name resolution or connection failure (`host`, `reason`)
 | `connectionTimeout` | no answer in time (`host`, `reason`)

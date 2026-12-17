@@ -73,10 +73,11 @@ module Acme
     # Lève `noName` ou `invalidName` sans rien envoyer, pour les noms que
     # `Crypto.csr` refuserait plus tard.
     def create_order(names : Array(String)) : Order
-      names = names.map(&.downcase).uniq!
       # La CSR n'est pas gardée : seul compte le contrôle des noms, qui évite
       # une commande impossible à finaliser.
       Crypto.csr(@key, names)
+      # Même normalisation que la CSR.
+      names = names.map(&.downcase).uniq!
 
       payload = {identifiers: names.map { |name| Identifier.dns(name) }}.to_json
       response = post(resource("newOrder"), payload, kid: kid)
