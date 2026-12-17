@@ -1,0 +1,22 @@
+= Acme
+:description: Shard Crystal pour acme.
+
+Shard Crystal pour acme.
+
+== Statut
+
+* *Version* : {page-component-display-version}
+* *Repo* : https://github.com/aloli-crystal/acme[aloli-crystal/acme]
+* *Licence* : MIT
+
+== Quickstart
+
+[source,crystal]
+----
+require "acme"
+
+# … exemple d'utilisation …
+----
+
+Pour les détails, voir xref:usage.adoc[Utilisation] ou
+xref:api.adoc[API].
