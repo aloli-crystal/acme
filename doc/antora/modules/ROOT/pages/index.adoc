@@ -1,22 +1,14 @@
 = Acme
-:description: Shard Crystal pour acme.
+:description: Bibliothèque cliente ACME (RFC 8555) pour Crystal.
 
-Shard Crystal pour acme.
+Bibliothèque cliente ACME (RFC 8555) pour Crystal.
+
+IMPORTANT: Seul le socle existe aujourd'hui. La bibliothèque expose `Acme::VERSION` et rien d'autre : elle ne sait pas encore parler à une autorité de certification.
 
 == Statut
 
-* *Version* : {page-component-display-version}
-* *Repo* : https://github.com/aloli-crystal/acme[aloli-crystal/acme]
+* *Version* : voir le fichier `shard.yml` du dépôt
+* *Dépôt* : https://github.com/aloli-crystal/acme[aloli-crystal/acme]
 * *Licence* : MIT
 
-== Quickstart
-
-[source,crystal]
-----
-require "acme"
-
-# … exemple d'utilisation …
-----
-
-Pour les détails, voir xref:usage.adoc[Utilisation] ou
-xref:api.adoc[API].
+Pour les détails, voir xref:usage.adoc[Utilisation] ou xref:api.adoc[API].

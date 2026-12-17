@@ -1,0 +1,126 @@
+= Consignes aux agents : acme
+:toc: left
+:toclevels: 2
+:sectnums:
+:lang: fr
+:source-highlighter: rouge
+
+Ce document s'adresse aux agents, et aux personnes, qui travaillent sur un lot du plan de portage de Bezel dans le dépôt `aloli-crystal/acme`.
+Lisez-le en entier avant de commencer, puis lisez l'issue de votre lot et le plan complet : https://github.com/aloli-crystal/acme/blob/production/docs/bezel-plan-de-portage.adoc[plan de portage].
+
+== Contexte
+
+Bezel est un client ACME écrit en Crystal pour FreeBSD, qui remplace `acme.sh`.
+Il est réparti en deux dépôts : `acme` (la bibliothèque du protocole) et `bezel` (le client en ligne de commande).
+Le travail est découpé en lots indépendants, chacun décrit dans une issue.
+Ce dépôt contient la bibliothèque du protocole.
+
+== Règles de travail
+
+* *Un lot, une branche, une demande de fusion.* Créez une branche à partir de `production`, nommée `lot-<id>-<mot-cle>` en minuscules et tirets (par exemple `lot-l1-libcrypto`), et ouvrez une seule demande de fusion pour le lot.
+* *Restez dans le périmètre du lot.* Si vous constatez un problème hors périmètre, ouvrez une issue au lieu de le corriger.
+* *Ne fusionnez jamais.* L'opérateur relit et fusionne chaque demande. Ne poussez jamais directement sur `production`.
+* *Aucune dépendance nouvelle sans accord.* Seules les dépendances annoncées dans le plan pour votre lot sont acceptées. Toute autre demande se pose dans la demande de fusion, sans l'ajouter.
+* *Aucun secret.* Ni clé, ni jeton, ni mot de passe dans le code, les tests, les journaux ou les messages d'erreur.
+* *N'inventez rien sur une API externe.* Vérifiez chaque point d'accès et chaque comportement dans la documentation officielle, et indiquez vos sources dans la demande de fusion.
+* *Jamais de requête réelle vers un service de production* (autorité ACME, API d'un hébergeur) depuis les tests. Les tests utilisent un transport simulé, un faux serveur ou Pebble.
+* *Noms de fichiers* en minuscules, sans accent, sans espace, sans `_`, avec des tirets pour seuls séparateurs. Cette règle vaut pour la documentation et les scripts ; les fichiers Crystal suivent les conventions du langage.
+* *Documentation en AsciiDoc.*
+* *Messages de commit en français*, au format `Version X.Y.Z : résumé`.
+* *Chaque demande de fusion met à jour* la version (troisième chiffre) dans `shard.yml`, ainsi que `CHANGELOG.adoc` et `CHANGELOG.fr.adoc`.
+
+== Démarche d'un lot
+
+. Lire l'issue du lot, le plan et ce document.
+. Créer la branche.
+. Écrire les tests en premier quand c'est possible.
+. Implémenter, en gardant les interfaces décrites dans `docs/contrats.adoc` (une fois le lot L0 fusionné).
+. Lancer les vérifications ci-dessous.
+. Mettre à jour la version et les changelogs.
+. Ouvrir la demande de fusion et vous arrêter.
+
+== Vérifications avant la demande de fusion
+
+Ces commandes sont celles de l'intégration continue.
+Elles doivent toutes réussir.
+
+[source,shell]
+----
+shards install && crystal tool format --check src/ spec/ && crystal spec --error-on-warnings && crystal run lib/ameba/bin/ameba.cr -- src spec
+----
+
+== Contenu de la demande de fusion
+
+La description, en français, contient quatre parties :
+
+* ce que fait le lot, en quelques lignes ;
+* ce qui n'est pas fait, avec la raison ;
+* les décisions prises, et leurs alternatives écartées ;
+* les questions pour l'opérateur.
+
+Ajoutez comment vérifier le résultat, et les sources consultées pour tout point qui dépend d'une API externe.
+
+== Quand vous arrêter et demander
+
+Arrêtez-vous et posez la question dans la demande de fusion, ou dans une issue, si :
+
+* l'issue et le plan se contredisent, ou laissent un choix ouvert qui change le résultat ;
+* le lot demande de modifier une interface figée dans `docs/contrats.adoc` ;
+* un lot dont vous dépendez n'est pas fusionné ;
+* vous ne pouvez pas vérifier un comportement d'API dans la documentation officielle.
+
+== Lots sensibles
+
+Les lots portant l'étiquette `sensible` (cryptographie, coffre de secrets, DNS-01, sécurité) sont relus par un second agent qui n'a pas participé à l'écriture, puis par l'opérateur.
+Pour ces lots :
+
+* n'écrivez aucune cryptographie vous-même : utilisez uniquement les fonctions de la bibliothèque système (libcrypto) ;
+* utilisez des vecteurs de test officiels quand ils existent ;
+* ne passez jamais un secret en argument de commande (il serait visible avec `ps`) ;
+* appelez les programmes externes sans passer par un interpréteur de commandes (`sh -c`) et sans interpoler de valeur dans une commande.
+
+== Particularités du dépôt `acme`
+
+*Rôle.* Bibliothèque cliente ACME (RFC 8555) : cryptographie par libcrypto, JOSE, transport, ressources du protocole. Elle ne contient ni ligne de commande, ni configuration, ni stockage de fichiers, ni publication des défis : tout cela relève de `bezel`.
+
+*Règles propres.*
+
+* *Aucun texte traduit.* Les erreurs portent un code et des paramètres ; `bezel` les traduit à l'affichage.
+* *Le transport HTTP est injectable* : une classe abstraite `HttpTransport` et une implémentation par défaut. Les tests n'utilisent jamais le réseau, sauf vers un faux serveur local ou Pebble.
+* *Aucune cryptographie écrite à la main.* Seules les fonctions de libcrypto sont appelées, par les API `EVP_*` (les API `EC_KEY` sont dépréciées depuis OpenSSL 3).
+* *Limitez la surface des liaisons.* OpenSSL 3, OpenSSL 1.1 et LibreSSL diffèrent : n'ajoutez que les fonctions nécessaires.
+* *Les types de clés restent derrière l'abstraction `Key`.* Seul ECDSA P-256 existe au départ ; ajouter P-384 ou RSA ne doit toucher que `Acme::Crypto`.
+* *Plusieurs comptes et autorités doivent pouvoir coexister* : aucun état global.
+* *Les extensions du protocole* (ARI, profils de certificats) vont dans des modules séparés.
+* *Citez la RFC et la section* pour tout comportement du protocole.
+* Le plan n'annonce aucune dépendance d'exécution pour ce dépôt : bibliothèque standard et libcrypto seulement.
+
+*Modules visés.*
+
+[source]
+----
+Acme::Crypto     liaisons libcrypto : clés EC P-256, signature, CSR
+Acme::JOSE       base64url, JWK, empreinte RFC 7638, JWS ES256
+Acme::Challenge  key authorization et valeurs de défi
+Acme::Error      erreurs typées
+Acme::Client     répertoire, nonces, compte, commande, autorisation, défi, finalisation
+----
+
+*Lots de ce dépôt.* L0, L1 (liaisons libcrypto), L2 (JOSE), L3 (transport ACME), L4 (ressources ACME), L5 (banc de test Pebble), puis L11, L13 et L14.
+Les lots L1, L2 et L11 sont sensibles.
+Les lots L1 à L5 se suivent : chacun dépend du précédent.
+
+*Vecteurs et outils de test.* RFC 7515 et RFC 7638 pour JOSE ; `openssl req -verify` pour les CSR ; Pebble pour les scénarios de bout en bout.
+
+== Précisions pour le lot L0 dans `acme`
+
+Les dépôts ont été créés depuis `shard-template`.
+Le lot L0 doit les mettre en conformité avec les conventions de l'organisation :
+
+* dans `shard.yml`, remplacer l'auteur par `ALOLI sas <philippe@aloli.fr>`, passer `crystal` à `>= 1.19.1` et retirer la cible commentée : ce dépôt n'a pas de ligne de commande ;
+* supprimer `TEMPLATE.adoc`, qui décrit le template et non ce dépôt ;
+* remplacer le contenu d'exemple des README par une description exacte du projet, en anglais et en français ;
+* étendre la CI actuelle (Linux) à macOS, et proposer dans la demande de fusion une solution pour FreeBSD, sans l'activer avant l'accord de l'opérateur ;
+* écrire `docs/contrats.adoc` avec les interfaces du plan qui concernent ce dépôt (modules, transport, clés, erreurs, valeurs de défi) ;
+* ajouter `SECURITY.adoc` et `ARCHITECTURE.adoc` (modèles courts, à compléter par les lots suivants) ;
+* vérifier que les vérifications ci-dessus passent.

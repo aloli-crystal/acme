@@ -2,7 +2,42 @@
 :toc: left
 :toc-title: Contents
 
-ACME (RFC 8555) client library in pure Crystal.
+ACME (RFC 8555) client library for Crystal.
+
+ACME is the protocol used by Let's Encrypt and other certificate authorities to issue TLS certificates automatically.
+This shard is the protocol library of the Bezel project.
+The command-line client lives in a separate repository, https://github.com/aloli-crystal/bezel[aloli-crystal/bezel].
+
+== Status
+
+IMPORTANT: Only the groundwork exists today. The library exposes `Acme::VERSION` and nothing else: it cannot talk to a certificate authority yet.
+
+[cols="1,3,1",options="header"]
+|===
+| Module | Planned role | State
+
+| `Acme::Crypto`
+| libcrypto bindings: EC P-256 keys, signatures, certificate signing requests.
+| planned (lot L1)
+
+| `Acme::JOSE`
+| base64url, JWK, RFC 7638 thumbprint, ES256 JWS.
+| planned (lot L2)
+
+| `Acme::Challenge`
+| Key authorization and challenge values.
+| planned (lot L2)
+
+| `Acme::Error`
+| Typed errors carrying a code and parameters, never translated text.
+| planned (lot L3)
+
+| `Acme::Client`
+| Directory, nonces, account, order, authorization, challenge, finalization.
+| planned (lots L3 and L4)
+|===
+
+Revocation and ARI (RFC 9773) come later (lot L14).
 
 == Install
 
@@ -14,44 +49,40 @@ dependencies:
     version: "~> 0.1"
 ----
 
-== Quickstart
+Crystal 1.19.1 or later is required.
+
+== Usage
 
 [source,crystal]
 ----
 require "acme"
 
-# … example to fill in …
+puts Acme::VERSION
 ----
 
-== Status
+== Platforms
 
-* *Version* : see https://github.com/aloli-crystal/acme/releases[GitHub releases]
-* *Default branch* : `production`
-* *License* : MIT (see `LICENSE`)
+FreeBSD is the target platform; the code is meant to stay compatible with Linux and macOS.
+The continuous integration workflow covers Linux and macOS, not FreeBSD yet.
 
 == Documentation
 
-* https://aloli-crystal.github.io/acme/[Antora doc site] (upcoming)
-* `CHANGELOG.adoc` — version history
-* `CHANGELOG.fr.adoc` — French version
+* `docs/bezel-plan-de-portage.adoc`: project plan (French)
+* `docs/contrats.adoc`: interfaces agreed between lots (French)
+* `docs/consignes-agents.adoc`: instructions for working on a lot (French)
+* `ARCHITECTURE.adoc`: architecture (French)
+* `SECURITY.adoc`: security policy
+* `CHANGELOG.adoc`: version history
+* `CHANGELOG.fr.adoc`: version history, in French
 
 == ALOLI conventions
 
-This shard follows the
-https://github.com/aloli-crystal[aloli-crystal/*] ecosystem
-conventions:
+This shard follows the https://github.com/aloli-crystal[aloli-crystal/*] ecosystem conventions:
 
-* `VERSION` constant read at compile-time from `shard.yml` —
-  cannot drift.
-* CLI accepts `acme help [<sub>]` (UX-standard equivalent
-  of `--help` + per-subcommand focus).
-* Default branch is `production` (never `main`).
-* SemVer 3-digit for original creations, 4-digit for ports of
-  Ruby gems.
-
-To start a new shard with these conventions, see
-https://github.com/aloli-crystal/shard-template[aloli-crystal/shard-template].
+* The `VERSION` constant is read at compile time from `shard.yml`, the only place where the number is written.
+* The default branch is `production`.
+* Versions have three digits (original creation); the third one increases with every commit.
 
 == License
 
-MIT — see `LICENSE`.
+MIT, see `LICENSE`.

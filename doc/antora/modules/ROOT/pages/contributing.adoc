@@ -12,8 +12,6 @@ Voir les notes mémoire ALOLI :
 
 * `feedback_shard_version_macro.md` — `VERSION` lue depuis
   `shard.yml` au compile-time
-* `feedback_cli_help_subcommand.md` — `<cli> help [<sub>]`
-* `feedback_cli_short_flags.md` — un short pour chaque flag long
 * `feedback_versioning_shards.md` — 3-digit (création) ou 4-digit
   (portage de gem Ruby)
 * `feedback_default_branch_production.md` — production, pas main

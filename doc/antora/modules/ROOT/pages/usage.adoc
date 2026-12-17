@@ -1,23 +1,15 @@
 = Utilisation
 
-== Cas d'usage principaux
+Seule la version de la bibliothèque est disponible aujourd'hui :
 
 [source,crystal]
 ----
 require "acme"
 
-# Exemple : à remplir lors de l'écriture du shard.
+puts Acme::VERSION
 ----
 
-== En CLI (si applicable)
-
-[source,shell]
-----
-acme --help
-acme help
-acme help <sous-commande>
-----
-
-Convention UX ALOLI : tout CLI accepte `<cmd> help [<sub>]` en
-positionnel (équivalent à `--help`/`-h`, focus sur une
-sous-commande quand un argument est fourni).
+L'émission de certificats viendra avec les lots L1 à L4 du
+https://github.com/aloli-crystal/acme/blob/production/docs/bezel-plan-de-portage.adoc[plan de portage].
+Le client en ligne de commande est un projet séparé,
+https://github.com/aloli-crystal/bezel[aloli-crystal/bezel].

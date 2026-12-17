@@ -1,0 +1,291 @@
+= Contrats entre lots : acme
+:lang: fr
+:toc: left
+:toclevels: 2
+:sectnums:
+:source-highlighter: rouge
+
+Ce document fixe les interfaces de la bibliothèque `acme`, pour que les lots L1 à L4 et le dépôt `bezel` avancent sans se gêner.
+Il complète le plan (`docs/bezel-plan-de-portage.adoc`).
+Les interfaces des solveurs et des fournisseurs DNS concernent `bezel` et n'y figurent pas.
+
+== Comment lire ce document
+
+Chaque point porte l'un de ces deux statuts :
+
+*FIGÉ*:: vient du plan. Le modifier demande l'accord de l'opérateur.
+*PROPOSITION*:: précision ajoutée par le lot L0, absente du plan. Elle devient figée quand l'opérateur fusionne le lot L0, sauf remarque de sa part.
+
+Les règles de protocole viennent des RFC, citées avec leur section : elles ne se négocient pas.
+
+Après la fusion, un lot peut ajouter une méthode, ou un paramètre facultatif en fin de liste.
+Renommer, retirer ou changer un type demande l'accord de l'opérateur.
+
+Dans les extraits, `NotImplementedError` marque ce qu'un lot doit écrire, avec le numéro du lot.
+Rien de tout cela n'existe encore dans `src/`.
+
+== Modules
+
+*FIGÉ* : la liste et le rôle des modules.
+
+[cols="1,3,1",options="header"]
+|===
+| Module | Rôle | Lot
+
+| `Acme::Crypto` | Liaisons libcrypto : clés EC P-256, signature, CSR (`X509_REQ`) | L1
+| `Acme::JOSE` | base64url, JWK, empreinte RFC 7638, JWS ES256 | L2
+| `Acme::Challenge` | Calcul de la key authorization et des valeurs de défi | L2
+| `Acme::Error` | Erreurs typées (`problem+json`, `badNonce`, `rateLimited`) | L3
+| `Acme::Client` | Répertoire, nonces, compte, commande, autorisation, défi, finalisation | L3, L4
+|===
+
+*PROPOSITION* : le plan ne rattache pas `Challenge` et `Error` à un lot. `Challenge` va à L2, qui calcule déjà la key authorization, et `Error` à L3, qui traite `problem+json`. Si L1 ou L2 doivent lever une erreur avant, ils créent la classe de base `Acme::Error` telle qu'elle est décrite ici.
+
+== Erreurs
+
+*FIGÉ* : le shard ne contient aucun texte traduit. Une erreur porte un code et des paramètres ; `bezel` traduit à l'affichage.
+
+*PROPOSITION* : les classes suivantes.
+
+[source,crystal]
+----
+module Acme
+  # Base de toutes les erreurs du shard. Le message de l'exception est le code.
+  class Error < Exception
+    getter code : String
+    getter params : Hash(String, String)
+
+    def initialize(@code : String, @params = {} of String => String, cause : Exception? = nil)
+      super(@code, cause)
+    end
+  end
+
+  # Erreur renvoyée par l'autorité (document « problem »).
+  class ProblemError < Error
+    # Statut HTTP de la réponse.
+    getter status : Int32
+    # Champ `type` complet, par exemple "urn:ietf:params:acme:error:badNonce".
+    getter type : String
+    # Champ `detail`, texte écrit par l'autorité.
+    getter detail : String?
+
+    def initialize(code : String, @status : Int32, @type : String, @detail : String? = nil,
+                   params = {} of String => String)
+      super(code, params)
+    end
+  end
+
+  class BadNonce < ProblemError
+  end
+
+  class RateLimited < ProblemError
+    # Délai demandé par l'en-tête Retry-After, s'il est présent.
+    property retry_after : Time::Span?
+  end
+end
+----
+
+* Pour une erreur de l'autorité, `code` est le dernier élément du `type`, tel que la RFC l'écrit : `badNonce`, `rateLimited`, `badCSR`. Les types sont listés dans la RFC 8555, section 6.7.
+* Cette liste n'est pas exhaustive et un serveur peut renvoyer un autre URI (même section). Hors de l'espace `urn:ietf:params:acme:error:`, `code` vaut `unknownProblem` et `type` garde l'URI reçu.
+* Les erreurs propres au shard ont un code de même forme, qui ne reprend aucun nom de la RFC.
+* La RFC 8555, section 6.7, recommande d'afficher `detail`. Ce texte vient du réseau : `bezel` l'affiche comme une donnée non fiable.
+* `Retry-After` contient une date ou un nombre de secondes (RFC 9110, section 10.2.3) : L3 convertit les deux en durée.
+* Ni clé, ni clé MAC, ni corps de requête dans `code`, `params` ou `detail`.
+
+== Transport HTTP
+
+*FIGÉ* : le transport est injectable, comme dans `api-gandi`, avec une classe abstraite `HttpTransport` et une implémentation par défaut.
+
+*PROPOSITION* : la signature ci-dessous. C'est celle du shard `api-gandi`, avec les en-têtes de la réponse en plus.
+
+[source,crystal]
+----
+require "http/client"
+
+module Acme
+  abstract class HttpTransport
+    # Renvoie le statut, les en-têtes et le corps de la réponse.
+    # Un statut 4xx ou 5xx n'est pas une exception : `Client` l'interprète.
+    abstract def request(
+      method : String,
+      url : String,
+      headers : HTTP::Headers,
+      body : String,
+    ) : {Int32, HTTP::Headers, String}
+  end
+
+  # Implémentation par défaut, au-dessus de `HTTP::Client`.
+  class DefaultHttpTransport < HttpTransport
+    def request(method : String, url : String, headers : HTTP::Headers,
+                body : String) : {Int32, HTTP::Headers, String}
+      raise NotImplementedError.new("lot L3")
+    end
+  end
+end
+----
+
+Le couple `{Int32, String}` du shard `api-gandi` ne suffit pas : ACME transmet des données indispensables dans les en-têtes de réponse.
+
+[cols="1,3,2",options="header"]
+|===
+| En-tête | Usage | Source
+
+| `Replay-Nonce` | nonce de la requête suivante | RFC 8555, section 6.5.1
+| `Location` | URL du compte, URL de la commande | RFC 8555, sections 7.3 et 7.4
+| `Retry-After` | délai avant une nouvelle tentative | RFC 8555, sections 6.6, 7.4 et 7.5.1
+| `Link` | chaînes de certificats alternatives | RFC 8555, section 7.4.2
+|===
+
+Un corps vide signifie « pas de corps » (`GET` et `HEAD`).
+
+== Clés et CSR
+
+*FIGÉ* : une abstraction `Key` couvre la génération, le chargement, la signature et l'algorithme JWS. Seul ECDSA P-256 existe au départ ; ajouter P-384 ou RSA ne doit toucher que `Acme::Crypto`. Les clés se sérialisent en PEM et la CSR porte des noms alternatifs (SAN).
+
+*PROPOSITION* : les signatures suivantes.
+
+[source,crystal]
+----
+module Acme
+  module Crypto
+    abstract class Key
+      # Crée une clé EC P-256.
+      def self.generate : Key
+        raise NotImplementedError.new("lot L1")
+      end
+
+      # Charge une clé privée au format PEM.
+      def self.from_pem(pem : String) : Key
+        raise NotImplementedError.new("lot L1")
+      end
+
+      # Clé privée au format PEM. C'est un secret.
+      abstract def to_pem : String
+
+      # Valeur du champ `alg` d'un JWS, par exemple "ES256".
+      abstract def jws_algorithm : String
+
+      # Membres publics obligatoires du JWK, dans l'ordre lexicographique.
+      abstract def public_jwk : Hash(String, String)
+
+      # Signe `data` et renvoie la signature au format JWS.
+      abstract def sign(data : Bytes) : Bytes
+    end
+
+    # CSR au format DER, signée par `key`, avec `names` en SAN.
+    def self.csr(key : Key, names : Array(String)) : Bytes
+      raise NotImplementedError.new("lot L1")
+    end
+  end
+end
+----
+
+* `sign` renvoie r puis s, 32 octets chacun en gros-boutiste, sans retirer les zéros de tête : 64 octets au total (RFC 7518, section 3.4). La signature DER d'OpenSSL doit donc être convertie.
+* `public_jwk` vit dans `Key` pour qu'un nouveau type de clé ne touche que ce module. Pour une clé EC, l'ordre est `crv`, `kty`, `x`, `y` (RFC 7638, section 3.2).
+* `x` et `y` font toujours 32 octets avant encodage en base64url, zéros de tête compris (RFC 7518, sections 6.2.1.2 et 6.2.1.3). La RFC 8555, section 8.1, demande de retirer les zéros de tête des champs d'un JWK en citant la RFC 7518 : pour une clé EC, la RFC 7518 impose au contraire la longueur complète.
+* `csr` renvoie du DER, car la finalisation attend le DER en base64url et non du PEM (RFC 8555, section 7.4).
+* La clé de compte ne sert jamais pour un certificat (RFC 8555, section 11.1) : avant l'envoi, le client vérifie que la CSR ne porte pas la clé du compte.
+
+== JOSE
+
+*FIGÉ* : base64url, JWK EC, empreinte RFC 7638, JWS compacte et aplatie en ES256, avec `jwk` puis `kid`.
+
+*PROPOSITION* : les deux fonctions dont `Challenge` et `Client` ont besoin. Le reste est interne au module, au choix de L2.
+
+[source,crystal]
+----
+module Acme
+  module JOSE
+    # Empreinte SHA-256 de la clé publique, en base64url.
+    def self.thumbprint(key : Crypto::Key) : String
+      raise NotImplementedError.new("lot L2")
+    end
+
+    # Corps JSON d'une requête ACME : JWS aplatie, signée par `key`.
+    # Sans `kid`, l'en-tête protégé porte `jwk` ; sinon il porte `kid`.
+    # `payload` vide donne une requête « POST-as-GET ».
+    def self.sign(key : Crypto::Key, payload : String, url : String,
+                  nonce : String, kid : String? = nil) : String
+      raise NotImplementedError.new("lot L2")
+    end
+  end
+end
+----
+
+* base64url s'écrit sans `=` final (RFC 7515, section 2). Une valeur reçue avec `=` est refusée (RFC 8555, section 6.1).
+* L'empreinte est le SHA-256 du JSON des seuls membres obligatoires, triés, sans espace ni retour à la ligne (RFC 7638, section 3).
+* Les requêtes ACME utilisent la forme aplatie, avec `alg`, `nonce`, `url` et soit `jwk`, soit `kid` dans l'en-tête protégé, jamais les deux (RFC 8555, section 6.2). La forme compacte reste prévue par le plan.
+* `jwk` sert à créer le compte, et à révoquer avec la clé du certificat ; toutes les autres requêtes portent `kid`, l'URL du compte (RFC 8555, section 6.2).
+* `url` est la chaîne exacte fournie par le serveur, sans réencodage (RFC 8555, section 6.4).
+* La liaison à un compte externe (EAB) est une JWS différente : MAC, sans `nonce` (RFC 8555, section 7.3.4). `sign` ne la couvre pas ; son interface reste à définir dans L4.
+
+== Défis
+
+*FIGÉ* : `Acme::Challenge` calcule la key authorization et les valeurs de défi. Pour DNS-01, la valeur du TXT est le condensé SHA-256 de la key authorization, encodé en base64url (RFC 8555, section 8.4).
+
+*PROPOSITION* : les signatures suivantes.
+
+[source,crystal]
+----
+module Acme
+  module Challenge
+    # token + "." + empreinte de la clé de compte.
+    def self.key_authorization(token : String, key : Crypto::Key) : String
+      raise NotImplementedError.new("lot L2")
+    end
+
+    # Valeur de l'enregistrement TXT de DNS-01.
+    def self.dns01_value(key_authorization : String) : String
+      raise NotImplementedError.new("lot L2")
+    end
+  end
+end
+----
+
+`dns01_value` prend la key authorization, et non le token et la clé : c'est ce que reçoit `Bezel::Solver#present`.
+
+[cols="1,3,1",options="header"]
+|===
+| Donnée | Valeur | RFC 8555
+
+| Key authorization | `token`, un point, puis l'empreinte de la clé de compte en base64url | section 8.1
+| HTTP-01, chemin | `/.well-known/acme-challenge/` suivi du `token` | section 8.3
+| HTTP-01, contenu | la key authorization en ASCII | section 8.3
+| DNS-01, nom | `_acme-challenge.` suivi du domaine | section 8.4
+| DNS-01, valeur | base64url du SHA-256 de la key authorization : 43 caractères | section 8.4
+|===
+
+* Le `token` ne contient que des caractères base64url (RFC 8555, sections 8.3 et 8.4). Comme HTTP-01 en fait un nom de fichier, `key_authorization` refuse tout autre caractère.
+* Pour un nom wildcard, l'autorisation donne le domaine sans son préfixe étoile-point (RFC 8555, section 7.1.3). Un certificat pour `example.net` et `*.example.net` demande donc deux valeurs TXT sur le même nom, `_acme-challenge.example.net`.
+
+== Client
+
+*FIGÉ* : `Acme::Client` couvre le répertoire, les nonces, le compte (avec EAB), la commande, l'autorisation, le défi et la finalisation. L'URL du répertoire est configurable, et plusieurs comptes doivent pouvoir coexister.
+
+*PROPOSITION* : un client par couple autorité et compte, sans état global.
+
+[source,crystal]
+----
+module Acme
+  class Client
+    getter directory_url : String
+
+    def initialize(@directory_url : String, @key : Crypto::Key,
+                   @transport : HttpTransport = DefaultHttpTransport.new)
+    end
+  end
+end
+----
+
+* Les méthodes ne sont pas fixées ici : L4 suit L3, et les lots de `bezel` qui s'en servent attendent la fin de L4.
+* Les objets reçus de l'autorité sont rangés sous `Acme::Client` (`Client::Order`, `Client::Authorization`, `Client::Challenge`), car `Acme::Challenge` désigne déjà le module de calcul.
+* Chaque requête porte un `User-Agent` (obligatoire) et devrait porter un `Accept-Language` (RFC 8555, section 6.1).
+* Après un `badNonce`, la nouvelle tentative utilise le nonce de la réponse d'erreur (RFC 8555, section 6.5).
+
+== Sources
+
+* https://www.rfc-editor.org/rfc/rfc8555[RFC 8555] : ACME
+* https://www.rfc-editor.org/rfc/rfc7638[RFC 7638] : empreinte d'un JWK
+* https://www.rfc-editor.org/rfc/rfc7515[RFC 7515] : JWS
+* https://www.rfc-editor.org/rfc/rfc7518[RFC 7518] : algorithmes JWA
+* https://www.rfc-editor.org/rfc/rfc9110[RFC 9110] : sémantique HTTP

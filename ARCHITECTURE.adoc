@@ -1,0 +1,50 @@
+= acme : architecture
+:lang: fr
+:toc: left
+:toc-title: Sommaire
+
+Ce document décrit l'architecture visée.
+Aujourd'hui, seul le socle existe (`Acme::VERSION`) : chaque lot complète ce document quand il livre son module.
+
+== Périmètre
+
+[cols="1,1",options="header"]
+|===
+| `acme` fera | `acme` ne fera pas
+
+| Le protocole ACME (RFC 8555), côté client.
+| La ligne de commande, la configuration et le stockage des fichiers (dépôt `bezel`).
+
+| Le calcul des valeurs de défi.
+| La publication des défis : fichiers, serveur HTTP, DNS (dépôt `bezel`).
+
+| Des erreurs typées, avec un code et des paramètres.
+| La traduction des messages (dépôt `bezel`).
+|===
+
+== Modules
+
+[cols="1,3,1",options="header"]
+|===
+| Module | Rôle | Lot
+
+| `Acme::Crypto` | Liaisons libcrypto : clés EC P-256, signature, CSR | L1
+| `Acme::JOSE` | base64url, JWK, empreinte RFC 7638, JWS ES256 | L2
+| `Acme::Challenge` | Key authorization et valeurs de défi | L2
+| `Acme::Error` | Erreurs typées | L3
+| `Acme::Client` | Répertoire, nonces, compte, commande, autorisation, défi, finalisation | L3, L4
+|===
+
+Les dépendances vont dans un seul sens : `Client` utilise `Challenge`, `JOSE` et `Crypto` ; `Challenge` utilise `JOSE` ; `JOSE` utilise `Crypto`.
+
+Les interfaces entre ces modules sont dans `docs/contrats.adoc`.
+
+== Décisions
+
+Elles viennent du plan (`docs/bezel-plan-de-portage.adoc`), qui en donne les raisons.
+
+* *Abstraction de clé.* Seul ECDSA P-256 est prévu au départ, derrière une abstraction `Key` : ajouter P-384 ou RSA ne doit toucher que ce module.
+* *Transport HTTP injectable.* Une classe abstraite `HttpTransport` et une implémentation par défaut, pour tester sans réseau.
+* *Erreurs sans texte traduit.* Elles portent un code et des paramètres.
+* *Extensions isolées.* ARI et les profils de certificats iront dans des modules séparés.
+* *Dépendance système.* Le code s'appuiera sur libcrypto, qui fait partie du système de base de FreeBSD.

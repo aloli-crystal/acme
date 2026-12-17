@@ -13,7 +13,7 @@
 name: acme
 title: Acme
 version: ~  # null = composant unversioned, suit toujours la prod
-display_version: 0.1.0
+# Pas de `display_version` : le numéro n'est écrit que dans `shard.yml`.
 start_page: ROOT:index.adoc
 nav:
   - modules/ROOT/nav.adoc

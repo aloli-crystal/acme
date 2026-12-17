@@ -8,6 +8,33 @@ https://keepachangelog.com/1.1.0/[Keep a Changelog] et le
 versioning suit https://semver.org/[SemVer]
 (3 chiffres pour création, 4 pour portage de gem Ruby).
 
+== v0.1.1 — 2026-12-17
+
+=== Ajouté
+
+* `docs/contrats.adoc` : interfaces convenues entre les lots.
+* `docs/consignes-agents.adoc` : consignes pour travailler sur un lot.
+* `SECURITY.adoc` et `ARCHITECTURE.adoc`, à compléter par les lots
+  suivants.
+* CI : job macOS, Crystal 1.19.1 (version minimale) sous Linux, et
+  `crystal build --release`.
+* `shard.lock`.
+
+=== Modifié
+
+* Crystal 1.19.1 ou plus récent est nécessaire.
+* `shard.yml` : l'auteur est ALOLI sas, et la description ne dit plus
+  « pure Crystal » (la bibliothèque s'appuiera sur libcrypto).
+* Les README et les pages Antora décrivent ce que le shard contient
+  réellement.
+
+=== Supprimé
+
+* `TEMPLATE.adoc`, qui décrivait le template.
+* Les mentions d'une ligne de commande : ce shard est une bibliothèque.
+* Le numéro de version dans `doc/antora/antora.yml` : il n'est plus
+  écrit que dans `shard.yml`.
+
 == v0.1.0 — 2026-12-17
 
 === Ajouté

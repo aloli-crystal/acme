@@ -1,8 +1,44 @@
 = aloli-crystal/acme
+:lang: fr
 :toc: left
 :toc-title: Sommaire
 
-Shard Crystal pour acme.
+Bibliothèque cliente ACME (RFC 8555) pour Crystal.
+
+ACME est le protocole qu'utilisent Let's Encrypt et d'autres autorités de certification pour émettre automatiquement des certificats TLS.
+Ce shard est la bibliothèque de protocole du projet Bezel.
+Le client en ligne de commande vit dans un dépôt séparé, https://github.com/aloli-crystal/bezel[aloli-crystal/bezel].
+
+== Statut
+
+IMPORTANT: Seul le socle existe aujourd'hui. La bibliothèque expose `Acme::VERSION` et rien d'autre : elle ne sait pas encore parler à une autorité de certification.
+
+[cols="1,3,1",options="header"]
+|===
+| Module | Rôle prévu | État
+
+| `Acme::Crypto`
+| Liaisons libcrypto : clés EC P-256, signatures, demandes de certificat (CSR).
+| prévu (lot L1)
+
+| `Acme::JOSE`
+| base64url, JWK, empreinte RFC 7638, JWS ES256.
+| prévu (lot L2)
+
+| `Acme::Challenge`
+| Key authorization et valeurs de défi.
+| prévu (lot L2)
+
+| `Acme::Error`
+| Erreurs typées portant un code et des paramètres, jamais de texte traduit.
+| prévu (lot L3)
+
+| `Acme::Client`
+| Répertoire, nonces, compte, commande, autorisation, défi, finalisation.
+| prévu (lots L3 et L4)
+|===
+
+La révocation et ARI (RFC 9773) viendront plus tard (lot L14).
 
 == Installation
 
@@ -14,43 +50,40 @@ dependencies:
     version: "~> 0.1"
 ----
 
-== Démarrage rapide
+Crystal 1.19.1 ou plus récent est nécessaire.
+
+== Utilisation
 
 [source,crystal]
 ----
 require "acme"
 
-# … exemple à compléter …
+puts Acme::VERSION
 ----
 
-== Statut
+== Plateformes
 
-* *Version* : voir https://github.com/aloli-crystal/acme/releases[releases GitHub]
-* *Branche par défaut* : `production`
-* *Licence* : MIT (voir `LICENSE`)
+FreeBSD est la plateforme cible ; le code doit rester compatible avec Linux et macOS.
+L'intégration continue couvre Linux et macOS, pas encore FreeBSD.
 
 == Documentation
 
-* https://aloli-crystal.github.io/acme/[Site documentaire Antora] (à venir)
-* `CHANGELOG.fr.adoc` — historique des versions
-* `CHANGELOG.adoc` — version anglaise
+* `docs/bezel-plan-de-portage.adoc` : plan du projet
+* `docs/contrats.adoc` : interfaces convenues entre les lots
+* `docs/consignes-agents.adoc` : consignes pour travailler sur un lot
+* `ARCHITECTURE.adoc` : architecture
+* `SECURITY.adoc` : politique de sécurité (en anglais)
+* `CHANGELOG.adoc` : historique des versions, en anglais
+* `CHANGELOG.fr.adoc` : historique des versions
 
 == Conventions ALOLI
 
-Ce shard suit les conventions de l'écosystème
-https://github.com/aloli-crystal[aloli-crystal/*] :
+Ce shard suit les conventions de l'écosystème https://github.com/aloli-crystal[aloli-crystal/*] :
 
-* Constante `VERSION` lue au compile-time depuis `shard.yml` —
-  pas de désynchro possible.
-* CLI : `acme help [<sub>]` (équivalent UX standard de
-  `--help` + focus par sous-commande).
-* Branche par défaut `production` (pas `main`).
-* Versioning SemVer 3-chiffres pour création, 4-chiffres pour
-  portage de gem Ruby.
-
-Pour démarrer un nouveau shard avec ces conventions :
-https://github.com/aloli-crystal/shard-template[aloli-crystal/shard-template].
+* La constante `VERSION` est lue à la compilation dans `shard.yml`, seul endroit où le numéro est écrit.
+* La branche par défaut est `production`.
+* Les versions ont trois chiffres (création originale) ; le troisième augmente à chaque commit.
 
 == Licence
 
-MIT — voir `LICENSE`.
+MIT, voir `LICENSE`.
