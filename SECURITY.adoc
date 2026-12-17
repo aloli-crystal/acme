@@ -5,11 +5,15 @@
 == Current state
 
 This shard generates, loads and serializes EC P-256 private keys, signs ACME requests (JWS) with them, builds certificate signing requests and computes challenge values.
-All cryptography is done by the system libcrypto. There is no network code yet.
+It also talks to the authority over HTTPS.
+All cryptography is done by the system libcrypto.
 
 * `Key#to_pem` returns the private key unencrypted: storing it safely is up to the caller. The returned string stays in memory until the garbage collector reuses it, and is not wiped.
 * `to_s`, `inspect` and error parameters never contain key material.
 * Encrypted keys are rejected; no passphrase is ever asked for.
+* HTTPS is required and the server certificate is always verified; no option turns this off. `ca_file` adds trusted roots to those of the system.
+* Redirects are not followed, and responses are limited to 1 MiB.
+* Text received from the authority is untrusted. Control characters are escaped in error parameters, not in the raw accessors (`detail`, `type`, `problem`).
 
 It offers no security guarantee and must not be relied on to obtain certificates.
 This document will be completed by the lots that add those features, and by the threat model planned in lot L11.

@@ -22,7 +22,7 @@ Après la fusion, un lot peut ajouter une méthode, ou un paramètre facultatif 
 Renommer, retirer ou changer un type demande l'accord de l'opérateur.
 
 Dans les extraits, `NotImplementedError` marque ce qu'un lot doit écrire, avec le numéro du lot.
-Rien de tout cela n'existe encore dans `src/`.
+Les lots L1 à L3 sont livrés : leur code dans `src/` fait foi, et ce document signale ce qu'ils ont ajouté.
 
 == Modules
 
@@ -89,6 +89,8 @@ end
 * Cette liste n'est pas exhaustive et un serveur peut renvoyer un autre URI (même section). Hors de l'espace `urn:ietf:params:acme:error:`, `code` vaut `unknownProblem` et `type` garde l'URI reçu.
 * Les erreurs propres au shard ont un code de même forme, qui ne reprend aucun nom de la RFC.
 * La RFC 8555, section 6.7, recommande d'afficher `detail`. Ce texte vient du réseau : `bezel` l'affiche comme une donnée non fiable.
+* *Ajouté par L3* : `ProblemError#problem` (`Acme::Problem`, le document complet), `ProblemError#subproblems` (RFC 8555, section 6.7.1), et `retry_after` sur toute `ProblemError`, car un 503 peut aussi porter cet en-tête.
+* *Ajouté par L3* : les paramètres d'une `ProblemError` sont `status`, `type` et `url`, avec `detail`, `instance` et `retryAfter` (en secondes) s'ils sont connus. Les caractères de contrôle y sont échappés.
 * `Retry-After` contient une date ou un nombre de secondes (RFC 9110, section 10.2.3) : L3 convertit les deux en durée.
 * Ni clé, ni clé MAC, ni corps de requête dans `code`, `params` ou `detail`.
 
@@ -137,6 +139,18 @@ Le couple `{Int32, String}` du shard `api-gandi` ne suffit pas : ACME transmet d
 |===
 
 Un corps vide signifie « pas de corps » (`GET` et `HEAD`).
+
+*Ajouté par L3* : les options de `DefaultHttpTransport`, toutes facultatives.
+
+[source,crystal]
+----
+Acme::DefaultHttpTransport.new(
+  ca_file: "/chemin/racine.pem",   # racines acceptées en plus de celles du système
+  connect_timeout: 10.seconds,
+  read_timeout: 30.seconds,        # pour chaque attente de données
+  max_response_size: 1024 * 1024,
+)
+----
 
 == Clés et CSR
 
@@ -279,6 +293,7 @@ end
 
 * Les méthodes ne sont pas fixées ici : L4 suit L3, et les lots de `bezel` qui s'en servent attendent la fin de L4.
 * Les objets reçus de l'autorité sont rangés sous `Acme::Client` (`Client::Order`, `Client::Authorization`, `Client::Challenge`), car `Acme::Challenge` désigne déjà le module de calcul.
+* *Ajouté par L3* : `directory` (répertoire, gardé en mémoire), et les options `user_agent`, `language` et `max_nonce_retries` du constructeur.
 * Chaque requête porte un `User-Agent` (obligatoire) et devrait porter un `Accept-Language` (RFC 8555, section 6.1).
 * Après un `badNonce`, la nouvelle tentative utilise le nonce de la réponse d'erreur (RFC 8555, section 6.5).
 

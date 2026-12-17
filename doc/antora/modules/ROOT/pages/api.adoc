@@ -16,7 +16,9 @@ Cette page est complétée au fur et à mesure des lots.
 * `Acme::Crypto.csr(key, names)` : CSR au format DER.
 * `Acme::JOSE` : `sign`, `compact`, `thumbprint`, `jwk`, `base64url`, `base64url_decode`.
 * `Acme::Challenge` : `key_authorization`, `dns01_value`.
-* `Acme::Error` : erreur avec `code` et `params`.
+* `Acme::Error` : erreur avec `code` et `params` ; `Acme::ProblemError`, `Acme::BadNonce` et `Acme::RateLimited` pour les erreurs de l'autorité.
+* `Acme::HttpTransport` et `Acme::DefaultHttpTransport` : transport HTTP.
+* `Acme::Client` : client d'une autorité, pour un compte.
 
 Les autres interfaces prévues sont dans
 https://github.com/aloli-crystal/acme/blob/production/docs/contrats.adoc[docs/contrats.adoc].

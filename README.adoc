@@ -10,7 +10,7 @@ The command-line client lives in a separate repository, https://github.com/aloli
 
 == Status
 
-IMPORTANT: Keys, CSRs, JWS signatures and challenge values exist today. The library cannot talk to a certificate authority yet.
+IMPORTANT: Keys, CSRs, JWS signatures, challenge values and the HTTP transport exist today. The library cannot order a certificate yet.
 
 [cols="1,3,1",options="header"]
 |===
@@ -30,11 +30,11 @@ IMPORTANT: Keys, CSRs, JWS signatures and challenge values exist today. The libr
 
 | `Acme::Error`
 | Typed errors carrying a code and parameters, never translated text.
-| base class available; authority errors planned (lot L3)
+| available
 
 | `Acme::Client`
 | Directory, nonces, account, order, authorization, challenge, finalization.
-| planned (lots L3 and L4)
+| directory and nonces available; the rest planned (lot L4)
 |===
 
 Revocation and ARI (RFC 9773) come later (lot L14).
@@ -90,7 +90,21 @@ Errors are `Acme::Error` instances carrying a code and parameters:
 | `invalidBase64url` | malformed base64url, or with a trailing `=`
 | `invalidToken` | challenge token empty or outside the base64url alphabet
 | `cryptoFailure` | libcrypto failure (`operation` and `openssl` parameters)
+| `invalidUrl` | malformed URL, not `https`, or with credentials (`url`)
+| `invalidCaFile` | unreadable root file (`path`)
+| `connectionFailed` | name resolution or connection failure (`host`, `reason`)
+| `connectionTimeout` | no answer in time (`host`, `reason`)
+| `tlsFailure` | TLS failure, rejected server certificate included (`host`, `reason`)
+| `invalidHttpResponse` | malformed HTTP response (`host`, `reason`)
+| `responseTooLarge` | response over the limit (`host`, `limit`)
+| `unexpectedStatus` | status neither 2xx, 4xx nor 5xx, such as a redirect (`url`, `status`)
+| `invalidResponse` | unexpected content (`url`, `field`)
+| `unsupportedResource` | resource missing from the directory (`resource`, `url`)
+| `noNonce` | the authority gave no valid nonce (`url`)
 |===
+
+An error sent by the authority is an `Acme::ProblemError`. Its code is the last element of the RFC 8555 type (`badCSR`, `rateLimited`…), or `unknownProblem`.
+Its parameters are `status`, `type` and `url`, plus `detail`, `instance` and `retryAfter` (seconds) when known.
 
 == Platforms
 

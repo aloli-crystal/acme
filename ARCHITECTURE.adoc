@@ -4,7 +4,7 @@
 :toc-title: Sommaire
 
 Ce document décrit l'architecture visée.
-Aujourd'hui, `Acme::Crypto`, `Acme::JOSE` et `Acme::Challenge` existent, avec la classe de base `Acme::Error` : chaque lot complète ce document quand il livre son module.
+Il manque encore les ressources d'`Acme::Client` (lot L4) : chaque lot complète ce document quand il livre son module.
 
 == Périmètre
 
@@ -66,6 +66,16 @@ Les interfaces entre ces modules sont dans `docs/contrats.adoc`.
 * *JSON trié par `JOSE`.* L'empreinte ne dépend pas de l'ordre donné par la clé.
 * *Token contrôlé.* Il vient du réseau et devient un nom de fichier avec HTTP-01.
 * *Pas de vérification de signature.* Un client ACME n'en vérifie aucune : les tests passent par la commande `openssl`.
+
+== Transport et erreurs
+
+* *Une connexion par requête.* Les attentes d'ACME laissent le temps au serveur de fermer une connexion gardée, et une requête signée ne se rejoue pas.
+* *Vérification TLS sans échappatoire.* Aucune option ne la désactive. Un banc de test ou une autorité privée ajoute sa racine par `ca_file`.
+* *Réponses bornées.* 1 Mio au plus, sans compression.
+* *Aucune relance, sauf après `badNonce`.* Cette relance prend le nonce de la réponse (RFC 8555, section 6.5) et s'arrête après 10 essais. Toute autre erreur remonte : `bezel` décide.
+* *Réserve de nonces.* Une simple pile par client. Le nonce le plus récent sert d'abord.
+* *Textes du réseau.* Dans `params`, les caractères de contrôle sont échappés ; les accesseurs (`detail`, `type`) donnent le texte brut.
+* *IPv6.* Avant Crystal 1.21, `TCPSocket` ne se replie pas vers IPv4 quand une adresse IPv6 refuse la connexion de façon asynchrone. Les tests utilisent donc `127.0.0.1`.
 
 == Décisions
 

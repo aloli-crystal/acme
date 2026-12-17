@@ -11,7 +11,7 @@ Le client en ligne de commande vit dans un dépôt séparé, https://github.com/
 
 == Statut
 
-IMPORTANT: Les clés, les CSR, les signatures JWS et les valeurs de défi existent aujourd'hui. La bibliothèque ne sait pas encore parler à une autorité de certification.
+IMPORTANT: Les clés, les CSR, les signatures JWS, les valeurs de défi et le transport HTTP existent aujourd'hui. La bibliothèque ne sait pas encore commander un certificat.
 
 [cols="1,3,1",options="header"]
 |===
@@ -31,11 +31,11 @@ IMPORTANT: Les clés, les CSR, les signatures JWS et les valeurs de défi existe
 
 | `Acme::Error`
 | Erreurs typées portant un code et des paramètres, jamais de texte traduit.
-| classe de base disponible ; erreurs de l'autorité prévues (lot L3)
+| disponible
 
 | `Acme::Client`
 | Répertoire, nonces, compte, commande, autorisation, défi, finalisation.
-| prévu (lots L3 et L4)
+| répertoire et nonces disponibles ; le reste est prévu (lot L4)
 |===
 
 La révocation et ARI (RFC 9773) viendront plus tard (lot L14).
@@ -91,7 +91,21 @@ Une erreur est une `Acme::Error`, qui porte un code et des paramètres :
 | `invalidBase64url` | base64url mal formé, ou avec un `=` final
 | `invalidToken` | token de défi vide ou hors de l'alphabet base64url
 | `cryptoFailure` | échec de libcrypto (paramètres `operation` et `openssl`)
+| `invalidUrl` | URL mal formée, sans `https`, ou avec un identifiant de connexion (`url`)
+| `invalidCaFile` | fichier de racines illisible (`path`)
+| `connectionFailed` | échec de la résolution du nom ou de la connexion (`host`, `reason`)
+| `connectionTimeout` | pas de réponse dans le délai (`host`, `reason`)
+| `tlsFailure` | échec TLS, dont un certificat de serveur refusé (`host`, `reason`)
+| `invalidHttpResponse` | réponse HTTP mal formée (`host`, `reason`)
+| `responseTooLarge` | réponse trop longue (`host`, `limit`)
+| `unexpectedStatus` | statut autre que 2xx, 4xx et 5xx, comme une redirection (`url`, `status`)
+| `invalidResponse` | contenu inattendu (`url`, `field`)
+| `unsupportedResource` | ressource absente du répertoire (`resource`, `url`)
+| `noNonce` | l'autorité n'a pas donné de nonce valide (`url`)
 |===
+
+Une erreur renvoyée par l'autorité est une `Acme::ProblemError`. Son code est le dernier élément du type de la RFC 8555 (`badCSR`, `rateLimited`…), ou `unknownProblem`.
+Ses paramètres sont `status`, `type` et `url`, avec `detail`, `instance` et `retryAfter` (en secondes) s'ils sont connus.
 
 == Plateformes
 

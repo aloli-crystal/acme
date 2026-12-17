@@ -8,6 +8,21 @@ https://keepachangelog.com/1.1.0/[Keep a Changelog] and
 versioning follows https://semver.org/[SemVer]
 (3-digit for creations, 4-digit for ports of Ruby gems).
 
+== v0.1.4 — 2026-12-17
+
+=== Added
+
+* `Acme::DefaultHttpTransport` (lot L3), over `HTTP::Client`: HTTPS
+  only, certificate always verified, optional extra root file,
+  timeouts and bounded response size. `Acme::HttpTransport` is the
+  abstract class to implement for tests.
+* `Acme::Client`: directory, nonce pool, signed requests retried on
+  `badNonce` with the nonce of the response, `Retry-After` in seconds
+  or as a date.
+* `Acme::ProblemError`, `Acme::BadNonce`, `Acme::RateLimited` and
+  `Acme::Problem`, subproblems included. Network failures are
+  `Acme::Error` too.
+
 == v0.1.3 — 2026-12-17
 
 === Added
