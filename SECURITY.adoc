@@ -4,7 +4,13 @@
 
 == Current state
 
-This shard is at the groundwork stage: it contains no cryptography, no network code and no key handling yet.
+This shard generates, loads and serializes EC P-256 private keys, signs with them and builds certificate signing requests.
+All cryptography is done by the system libcrypto. There is no network code yet.
+
+* `Key#to_pem` returns the private key unencrypted: storing it safely is up to the caller. The returned string stays in memory until the garbage collector reuses it, and is not wiped.
+* `to_s`, `inspect` and error parameters never contain key material.
+* Encrypted keys are rejected; no passphrase is ever asked for.
+
 It offers no security guarantee and must not be relied on to obtain certificates.
 This document will be completed by the lots that add those features, and by the threat model planned in lot L11.
 
@@ -28,7 +34,7 @@ Never send a real private key, token or other secret.
 == Rules for contributors
 
 These rules come from the project plan (`docs/bezel-plan-de-portage.adoc`).
-They constrain the coming lots; they do not describe existing features.
+They apply to every lot.
 
 * No key, token or secret in the code, tests, logs or error messages.
 * No home-made cryptography: only functions of the system library (libcrypto).

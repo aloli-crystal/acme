@@ -3,7 +3,7 @@
 
 Bibliothèque cliente ACME (RFC 8555) pour Crystal.
 
-IMPORTANT: Seul le socle existe aujourd'hui. La bibliothèque expose `Acme::VERSION` et rien d'autre : elle ne sait pas encore parler à une autorité de certification.
+IMPORTANT: Seules les clés, les signatures et les CSR existent aujourd'hui (`Acme::Crypto`). La bibliothèque ne sait pas encore parler à une autorité de certification.
 
 == Statut
 

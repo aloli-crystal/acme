@@ -32,6 +32,10 @@ jobs:
       - name: Install dependencies
         run: shards install
 
+      # Les specs vérifient clés, signatures et CSR avec la commande `openssl`.
+      - name: Install the openssl command
+        run: command -v openssl || (apt-get update && apt-get install -y --no-install-recommends openssl)
+
       - name: Format check
         run: crystal tool format --check src/ spec/
 

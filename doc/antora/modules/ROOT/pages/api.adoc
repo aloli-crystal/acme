@@ -12,5 +12,9 @@ Cette page est complétée au fur et à mesure des lots.
 
 == Classes / modules publics
 
-Aucun pour l'instant. Les interfaces prévues sont dans
+* `Acme::Crypto::Key` : clé privée (`generate`, `from_pem`, `to_pem`, `sign`, `public_jwk`, `jws_algorithm`).
+* `Acme::Crypto.csr(key, names)` : CSR au format DER.
+* `Acme::Error` : erreur avec `code` et `params`.
+
+Les autres interfaces prévues sont dans
 https://github.com/aloli-crystal/acme/blob/production/docs/contrats.adoc[docs/contrats.adoc].

@@ -8,6 +8,18 @@ https://keepachangelog.com/1.1.0/[Keep a Changelog] and
 versioning follows https://semver.org/[SemVer]
 (3-digit for creations, 4-digit for ports of Ruby gems).
 
+== v0.1.2 — 2026-12-17
+
+=== Added
+
+* `Acme::Crypto::Key` (lot L1): generate, load and serialize an
+  EC P-256 key as PEM, sign with SHA-256 in JWS format (r then s,
+  64 bytes), and expose its public JWK members.
+* `Acme::Crypto.csr`: DER-encoded CSR carrying the names as SANs,
+  wildcards included.
+* `Acme::Error`: base error class, with a code and parameters.
+* CI: the `openssl` command, which the specs need.
+
 == v0.1.1 — 2026-12-17
 
 === Added

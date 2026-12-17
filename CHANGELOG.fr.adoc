@@ -8,6 +8,19 @@ https://keepachangelog.com/1.1.0/[Keep a Changelog] et le
 versioning suit https://semver.org/[SemVer]
 (3 chiffres pour création, 4 pour portage de gem Ruby).
 
+== v0.1.2 — 2026-12-17
+
+=== Ajouté
+
+* `Acme::Crypto::Key` (lot L1) : générer, charger et sérialiser en PEM
+  une clé EC P-256, signer en SHA-256 au format JWS (r puis s,
+  64 octets), et donner ses membres JWK publics.
+* `Acme::Crypto.csr` : CSR au format DER, avec les noms en SAN,
+  wildcards compris.
+* `Acme::Error` : classe de base des erreurs, avec un code et des
+  paramètres.
+* CI : la commande `openssl`, dont les tests ont besoin.
+
 == v0.1.1 — 2026-12-17
 
 === Ajouté

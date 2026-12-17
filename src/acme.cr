@@ -1,14 +1,17 @@
 require "./acme/version"
+require "./acme/error"
+require "./acme/crypto"
 
 # Bibliothèque cliente ACME (RFC 8555) pour Crystal.
 #
-# À ce stade, seul le socle existe : le module ne contient que `VERSION`.
-# Les interfaces prévues sont décrites dans `docs/contrats.adoc`.
+# À ce stade, seules les fonctions de `Acme::Crypto` existent. Les interfaces
+# prévues sont décrites dans `docs/contrats.adoc`.
 #
 # ```
 # require "acme"
 #
-# Acme::VERSION
+# key = Acme::Crypto::Key.generate
+# csr = Acme::Crypto.csr(key, ["example.net", "*.example.net"])
 # ```
 module Acme
 end

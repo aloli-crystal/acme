@@ -10,15 +10,15 @@ The command-line client lives in a separate repository, https://github.com/aloli
 
 == Status
 
-IMPORTANT: Only the groundwork exists today. The library exposes `Acme::VERSION` and nothing else: it cannot talk to a certificate authority yet.
+IMPORTANT: Only keys, signatures and CSRs exist today (`Acme::Crypto`). The library cannot talk to a certificate authority yet.
 
 [cols="1,3,1",options="header"]
 |===
-| Module | Planned role | State
+| Module | Role | State
 
 | `Acme::Crypto`
 | libcrypto bindings: EC P-256 keys, signatures, certificate signing requests.
-| planned (lot L1)
+| available
 
 | `Acme::JOSE`
 | base64url, JWK, RFC 7638 thumbprint, ES256 JWS.
@@ -30,7 +30,7 @@ IMPORTANT: Only the groundwork exists today. The library exposes `Acme::VERSION`
 
 | `Acme::Error`
 | Typed errors carrying a code and parameters, never translated text.
-| planned (lot L3)
+| base class available; authority errors planned (lot L3)
 
 | `Acme::Client`
 | Directory, nonces, account, order, authorization, challenge, finalization.
@@ -49,7 +49,8 @@ dependencies:
     version: "~> 0.1"
 ----
 
-Crystal 1.19.1 or later is required.
+Crystal 1.19.1 or later is required, along with libcrypto (OpenSSL 1.1.1 or later) and `pkg-config`, which Crystal uses to detect the OpenSSL version.
+The specs also need the `openssl` command.
 
 == Usage
 
@@ -57,8 +58,28 @@ Crystal 1.19.1 or later is required.
 ----
 require "acme"
 
-puts Acme::VERSION
+# EC P-256 key: to_pem returns the secret, inspect shows nothing.
+key = Acme::Crypto::Key.generate
+pem = key.to_pem
+key = Acme::Crypto::Key.from_pem(pem)
+
+# DER-encoded CSR, with the names as SANs.
+der = Acme::Crypto.csr(key, ["example.net", "*.example.net"])
 ----
+
+Errors are `Acme::Error` instances carrying a code and parameters:
+
+[cols="1,3",options="header"]
+|===
+| Code | Cause
+
+| `invalidKey` | unreadable PEM, public key only, or inconsistent key
+| `encryptedKey` | key protected by a passphrase, which is never asked for
+| `unsupportedKey` | anything but an EC P-256 key with a named curve and an uncompressed point
+| `noName` | empty list of names
+| `invalidName` | rejected DNS name (`name` parameter, escaped)
+| `cryptoFailure` | libcrypto failure (`operation` and `openssl` parameters)
+|===
 
 == Platforms
 

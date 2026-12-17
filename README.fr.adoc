@@ -11,15 +11,15 @@ Le client en ligne de commande vit dans un dépôt séparé, https://github.com/
 
 == Statut
 
-IMPORTANT: Seul le socle existe aujourd'hui. La bibliothèque expose `Acme::VERSION` et rien d'autre : elle ne sait pas encore parler à une autorité de certification.
+IMPORTANT: Seules les clés, les signatures et les CSR existent aujourd'hui (`Acme::Crypto`). La bibliothèque ne sait pas encore parler à une autorité de certification.
 
 [cols="1,3,1",options="header"]
 |===
-| Module | Rôle prévu | État
+| Module | Rôle | État
 
 | `Acme::Crypto`
 | Liaisons libcrypto : clés EC P-256, signatures, demandes de certificat (CSR).
-| prévu (lot L1)
+| disponible
 
 | `Acme::JOSE`
 | base64url, JWK, empreinte RFC 7638, JWS ES256.
@@ -31,7 +31,7 @@ IMPORTANT: Seul le socle existe aujourd'hui. La bibliothèque expose `Acme::VERS
 
 | `Acme::Error`
 | Erreurs typées portant un code et des paramètres, jamais de texte traduit.
-| prévu (lot L3)
+| classe de base disponible ; erreurs de l'autorité prévues (lot L3)
 
 | `Acme::Client`
 | Répertoire, nonces, compte, commande, autorisation, défi, finalisation.
@@ -50,7 +50,8 @@ dependencies:
     version: "~> 0.1"
 ----
 
-Crystal 1.19.1 ou plus récent est nécessaire.
+Crystal 1.19.1 ou plus récent est nécessaire, avec libcrypto (OpenSSL 1.1.1 ou plus récent) et `pkg-config`, dont Crystal se sert pour reconnaître la version d'OpenSSL.
+Les tests demandent aussi la commande `openssl`.
 
 == Utilisation
 
@@ -58,8 +59,28 @@ Crystal 1.19.1 ou plus récent est nécessaire.
 ----
 require "acme"
 
-puts Acme::VERSION
+# Clé EC P-256 : to_pem livre le secret, inspect ne montre rien.
+key = Acme::Crypto::Key.generate
+pem = key.to_pem
+key = Acme::Crypto::Key.from_pem(pem)
+
+# CSR au format DER, avec les noms en SAN.
+der = Acme::Crypto.csr(key, ["example.net", "*.example.net"])
 ----
+
+Une erreur est une `Acme::Error`, qui porte un code et des paramètres :
+
+[cols="1,3",options="header"]
+|===
+| Code | Cause
+
+| `invalidKey` | PEM illisible, clé publique seule, ou clé incohérente
+| `encryptedKey` | clé protégée par une phrase secrète, qui n'est jamais demandée
+| `unsupportedKey` | autre chose qu'une clé EC P-256 à courbe nommée et point non compressé
+| `noName` | liste de noms vide
+| `invalidName` | nom DNS refusé (paramètre `name`, échappé)
+| `cryptoFailure` | échec de libcrypto (paramètres `operation` et `openssl`)
+|===
 
 == Plateformes
 
