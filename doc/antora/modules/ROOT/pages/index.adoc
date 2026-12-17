@@ -3,7 +3,7 @@
 
 Bibliothèque cliente ACME (RFC 8555) pour Crystal.
 
-IMPORTANT: Seules les clés, les signatures et les CSR existent aujourd'hui (`Acme::Crypto`). La bibliothèque ne sait pas encore parler à une autorité de certification.
+IMPORTANT: Les clés, les CSR, les signatures JWS et les valeurs de défi existent aujourd'hui. La bibliothèque ne sait pas encore parler à une autorité de certification.
 
 == Statut
 

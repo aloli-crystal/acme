@@ -8,6 +8,18 @@ https://keepachangelog.com/1.1.0/[Keep a Changelog] and
 versioning follows https://semver.org/[SemVer]
 (3-digit for creations, 4-digit for ports of Ruby gems).
 
+== v0.1.3 — 2026-12-17
+
+=== Added
+
+* `Acme::JOSE` (lot L2): strict base64url, public JWK, RFC 7638
+  thumbprint, signed ACME request (flattened JWS, with `jwk` or
+  `kid`) and compact JWS.
+* `Acme::Challenge`: key authorization, with token validation, and
+  DNS-01 TXT value.
+* Specs using the examples of RFC 7515 (appendix A.3) and RFC 7638
+  (section 3.1).
+
 == v0.1.2 — 2026-12-17
 
 === Added

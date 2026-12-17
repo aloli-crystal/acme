@@ -1,6 +1,6 @@
 = Utilisation
 
-Les clés, les signatures et les CSR sont disponibles aujourd'hui :
+Les clés, les CSR, les signatures JWS et les valeurs de défi sont disponibles aujourd'hui :
 
 [source,crystal]
 ----
@@ -10,7 +10,7 @@ key = Acme::Crypto::Key.generate
 der = Acme::Crypto.csr(key, ["example.net", "*.example.net"])
 ----
 
-L'émission de certificats viendra avec les lots L2 à L4 du
+L'émission de certificats viendra avec les lots L3 et L4 du
 https://github.com/aloli-crystal/acme/blob/production/docs/bezel-plan-de-portage.adoc[plan de portage].
 Le client en ligne de commande est un projet séparé,
 https://github.com/aloli-crystal/bezel[aloli-crystal/bezel].

@@ -4,7 +4,7 @@
 :toc-title: Sommaire
 
 Ce document décrit l'architecture visée.
-Aujourd'hui, seul `Acme::Crypto` existe, avec la classe de base `Acme::Error` : chaque lot complète ce document quand il livre son module.
+Aujourd'hui, `Acme::Crypto`, `Acme::JOSE` et `Acme::Challenge` existent, avec la classe de base `Acme::Error` : chaque lot complète ce document quand il livre son module.
 
 == Périmètre
 
@@ -58,6 +58,14 @@ Les interfaces entre ces modules sont dans `docs/contrats.adoc`.
 * *Aucune invite.* La lecture d'un PEM reçoit une fonction de rappel qui abandonne : sans elle, libcrypto demanderait la phrase secrète sur le terminal.
 * *Noms de SAN.* Ils entrent dans une chaîne de configuration OpenSSL où la virgule sépare les valeurs : seuls passent des noms DNS stricts.
 * *Conflit possible.* Crystal refuse deux déclarations différentes d'un même symbole C. Les déclarations communes suivent celles du shard `jose`, à charger avant `acme` dans un même programme ; le shard `saml` utilise d'autres types et ne peut pas cohabiter.
+
+== `Acme::JOSE` et `Acme::Challenge`
+
+* *Aucun type de clé connu.* L'algorithme, les membres du JWK et la signature viennent de `Key`.
+* *base64url strict.* Le décodage refuse le `=`, tout caractère étranger et les encodages non canoniques.
+* *JSON trié par `JOSE`.* L'empreinte ne dépend pas de l'ordre donné par la clé.
+* *Token contrôlé.* Il vient du réseau et devient un nom de fichier avec HTTP-01.
+* *Pas de vérification de signature.* Un client ACME n'en vérifie aucune : les tests passent par la commande `openssl`.
 
 == Décisions
 

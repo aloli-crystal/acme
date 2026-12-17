@@ -14,6 +14,8 @@ Cette page est complétée au fur et à mesure des lots.
 
 * `Acme::Crypto::Key` : clé privée (`generate`, `from_pem`, `to_pem`, `sign`, `public_jwk`, `jws_algorithm`).
 * `Acme::Crypto.csr(key, names)` : CSR au format DER.
+* `Acme::JOSE` : `sign`, `compact`, `thumbprint`, `jwk`, `base64url`, `base64url_decode`.
+* `Acme::Challenge` : `key_authorization`, `dns01_value`.
 * `Acme::Error` : erreur avec `code` et `params`.
 
 Les autres interfaces prévues sont dans

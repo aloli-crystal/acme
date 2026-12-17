@@ -1,11 +1,13 @@
 require "./acme/version"
 require "./acme/error"
 require "./acme/crypto"
+require "./acme/jose"
+require "./acme/challenge"
 
 # Bibliothèque cliente ACME (RFC 8555) pour Crystal.
 #
-# À ce stade, seules les fonctions de `Acme::Crypto` existent. Les interfaces
-# prévues sont décrites dans `docs/contrats.adoc`.
+# À ce stade, `Acme::Crypto`, `Acme::JOSE` et `Acme::Challenge` existent. Les
+# autres interfaces prévues sont décrites dans `docs/contrats.adoc`.
 #
 # ```
 # require "acme"

@@ -11,7 +11,7 @@ Le client en ligne de commande vit dans un dépôt séparé, https://github.com/
 
 == Statut
 
-IMPORTANT: Seules les clés, les signatures et les CSR existent aujourd'hui (`Acme::Crypto`). La bibliothèque ne sait pas encore parler à une autorité de certification.
+IMPORTANT: Les clés, les CSR, les signatures JWS et les valeurs de défi existent aujourd'hui. La bibliothèque ne sait pas encore parler à une autorité de certification.
 
 [cols="1,3,1",options="header"]
 |===
@@ -23,11 +23,11 @@ IMPORTANT: Seules les clés, les signatures et les CSR existent aujourd'hui (`Ac
 
 | `Acme::JOSE`
 | base64url, JWK, empreinte RFC 7638, JWS ES256.
-| prévu (lot L2)
+| disponible
 
 | `Acme::Challenge`
 | Key authorization et valeurs de défi.
-| prévu (lot L2)
+| disponible
 
 | `Acme::Error`
 | Erreurs typées portant un code et des paramètres, jamais de texte traduit.
@@ -66,6 +66,15 @@ key = Acme::Crypto::Key.from_pem(pem)
 
 # CSR au format DER, avec les noms en SAN.
 der = Acme::Crypto.csr(key, ["example.net", "*.example.net"])
+
+account_key = Acme::Crypto::Key.generate
+
+# Corps d'une requête ACME ; sans kid, la requête porte la clé publique.
+body = Acme::JOSE.sign(account_key, "{}", url, nonce, kid)
+
+# Valeurs de défi.
+authorization = Acme::Challenge.key_authorization(token, account_key)
+txt = Acme::Challenge.dns01_value(authorization)
 ----
 
 Une erreur est une `Acme::Error`, qui porte un code et des paramètres :
@@ -79,6 +88,8 @@ Une erreur est une `Acme::Error`, qui porte un code et des paramètres :
 | `unsupportedKey` | autre chose qu'une clé EC P-256 à courbe nommée et point non compressé
 | `noName` | liste de noms vide
 | `invalidName` | nom DNS refusé (paramètre `name`, échappé)
+| `invalidBase64url` | base64url mal formé, ou avec un `=` final
+| `invalidToken` | token de défi vide ou hors de l'alphabet base64url
 | `cryptoFailure` | échec de libcrypto (paramètres `operation` et `openssl`)
 |===
 

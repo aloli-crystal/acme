@@ -4,7 +4,7 @@
 
 == Current state
 
-This shard generates, loads and serializes EC P-256 private keys, signs with them and builds certificate signing requests.
+This shard generates, loads and serializes EC P-256 private keys, signs ACME requests (JWS) with them, builds certificate signing requests and computes challenge values.
 All cryptography is done by the system libcrypto. There is no network code yet.
 
 * `Key#to_pem` returns the private key unencrypted: storing it safely is up to the caller. The returned string stays in memory until the garbage collector reuses it, and is not wiped.
